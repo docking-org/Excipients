@@ -1,0 +1,34 @@
+
+{% extends "layout.html" %}
+{% block content %}
+<div class="body-content">
+  <div class="row">
+    <div class="col-lg-4">
+      <h2>
+        <i class="fa fa-barcode"></i>
+        <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved ({{ counts.unresolved }})</a>
+      </h2>
+      <p>Browse unresolved or ambiguous excipients.</p>
+    </div>
+      <div class="col-lg-4">
+      <h2>
+        <i class="fa fa-barcode"></i>
+        <a href="{{ url_for('.molecular_excipients_list') }}">Molecular ({{ counts.molecular }})</a>
+      </h2>
+      <p>Browse and explore excipients with identified molecular structure.</p>
+    </div>
+    <div class="col-lg-4">
+      <h2>
+        <i class="fa fa-th-large"></i>
+        <a href="{{ url_for('.non_excipients_list') }}">Non-Excipients ({{ counts.non_excipient }})</a>
+      </h2>
+      <p>Browse compounds that have been labeled as excipients but have an additional classification.</p>
+   </div>
+    <div class="col-lg-4">
+      <h2><i class="fa fa-edit"></i> Citations</h2>
+      <p>Browse citations in the aggregator advisor and view aggregators by original identifying paper.</p>
+      <p>In progress</p>
+    </div>
+  </div><!-- /.row -->
+</div>
+{% endblock %}

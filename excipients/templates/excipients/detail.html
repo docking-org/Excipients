@@ -1,0 +1,177 @@
+{% extends "layout.html" %}
+{% from "excipients/macros.html" import render_excipient_tile, render_excipient_smiles_field %}
+{% block content %}
+    <!-- Add Compound view header -->
+    <div class="excipient body-content">
+        <div class="row">
+            <div class="col-md-8">
+                <div>
+                    <h1>
+                        <a href="{{ url_for('.excipient_detail', token=excipient.token) }}"
+                           title="Permalink to {{ excipient.name }}">
+                            {{  excipient.name }}
+                        </a>
+                    </h1>
+                    <h3>
+                        {{ excipient.kind.replace('excipient', '').replace('-', '') | title }} Excipient
+                    </h3>
+                </div>
+                {% if excipient.smiles %}
+                <div>
+                    {{ render_excipient_smiles_field(excipient) }}
+                </div>
+                <div>
+                    <dl class="dl-horizontal">
+                        <dt>ZINC ID(s)</dt>
+                        <dd>
+                            <ul class="list-inline">
+                            {% for sub_id in excipient.zinc_sub_ids %}
+                                <li><a href="http://zinc15.docking.org/substances/ZINC{{ sub_id | urlencode }}"
+                                        >ZINC{{ sub_id }}</a></li>
+                            {% endfor %}
+                            </ul>
+                        </dd>
+                        <dt>Rings</dt>
+                        <dd>
+                            {% if excipient.rings %}
+                            <ul class="list-inline">
+                                {% for ring in excipient.rings%}
+                                <li><a href="http://zinc15.docking.org/rings/{{ ring.name }}"
+                                        >{{ ring.description | title -}}</a></li>
+                                {% endfor %}
+                            </ul>
+                            {% else %}
+                            No Rings Detected
+                            {% endif %}
+                        </dd>
+                        <dt>Availability</dt>
+                        <dd>
+                            Present in {{ excipient.catalogs | length }} different ZINC catalogs
+                        </dd>
+                    </dl>
+                </div>
+                {% else %}
+                    <div>
+                        No specific molecular structure known for this excipient.
+                        <a href="#" class="btn btn-default">Suggest One</a>
+                    </div>
+                {% endif %}
+
+                <div class="panel panel-default">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Known Active Genes</h3>
+                    </div>
+                    <div class="panel-body">
+                        {% if excipient.genes %}
+                            This compound has been observed to have activity at 10&mu;M or less against the following gene(s).
+                        {% else %}
+                            There has not been any activity reported at 10&mu;M or less for this excipient (per ChEBML)
+                        {% endif %}
+                    </div>
+                    {% if excipient.genes %}
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th class="col-md-1">Name</th>
+                                <th>Description</th>
+                                <th class="col-md-5">Classification</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for gene in excipient.genes %}
+                                <tr>
+                                    <td title="Name">
+                                        <a href="http://zinc15.docking.org/genes/{{ gene.name | urlencode }}">
+                                            {{ gene.name }}
+                                        </a>
+                                    </td>
+                                    <td>
+                                        {{ gene.description }}
+                                    </td>
+                                    <td>
+                                        {{ gene.major_class_name | title }} /
+                                        {{ gene.sub_class_name | title }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% endif %}
+                </div>
+
+                <div class="panel panel-default">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Clinical Trials</h3>
+                    </div>
+                    <div class="panel-body">
+                        {% if excipient.trials %}
+                            This compound has been an intervention in the following clincial trials (per clinicaltrials.gov).
+                        {% else %}
+                            This compound has not been in (or located in) any clinical trials (per clinicaltrials.gov).
+                        {% endif %}
+                    </div>
+                    {% if excipient.trials %}
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th class="col-md-1">Code</th>
+                                <th class="col-md-1">Date</th>
+                                <th class="col-md-8">Title</th>
+                                <th class="col-md-1">Phase</th>
+                                <th class="col-md-1">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trial in excipient.trials %}
+                                <tr>
+                                    <td title="Name">
+                                        <a href="http://zinc15.docking.org/trials/{{ trial.code | urlencode }}">
+                                            {{ trial.code }}
+                                        </a>
+                                    </td>
+                                    <td>{{ trial.start_date or '' }}</td>
+                                    <td>
+                                        {{ trial.description }}
+                                    </td>
+                                    <td>
+                                        {{ trial.phase_name }}
+                                    </td>
+                                    <td>
+                                        {{ trial.status_name | title }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="pull-right no-thumbnail-caption">
+                    {% if excipient.smiles %}
+                    {{ render_excipient_tile(excipient, include_image=True, include_name=False, include_reason=False) }}
+                    {% endif %}
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                            <h3 class="panel-title">More Information</h3>
+                        </div>
+                    </div>
+                    <ul class="list-group">
+                        <li class="list-group-item">
+                            <a href="https://wikipedia.org/w/index.php?search={{ excipient.name | urlencode }}"
+                               target="_blank">
+                                Wikipedia
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="https://google.com/search?q={{ excipient.name | urlencode }}"
+                               target="_blank">
+                                Google
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+</div>
+{% endblock %}

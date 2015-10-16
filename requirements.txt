@@ -1,0 +1,16 @@
+wtforms
+sqlalchemy
+rdalchemy
+cssmin
+jsmin
+flask
+flask-admin
+flask-assets
+flask-login
+flask-mail
+flask-sqlalchemy
+flask-script
+flask-wtf
+requests
+pillow
+cairocffi

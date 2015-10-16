@@ -1,0 +1,13 @@
+{% extends "layout.html" %}
+{% from "macros.html" import render_navigation with context %}
+{% from "excipients/macros.html" import render_excipient_table with context %}
+{% block content_class %}container-fluid{% endblock %}
+{% block content %}
+<div class="body-content">
+    {{ render_navigation(excipients, title=title) }}
+    {{ render_excipient_table(excipients,
+                              include_image=include_image,
+                              include_reason=include_reason) }}
+    {{ render_navigation(excipients) }}
+</div>
+{% endblock %}

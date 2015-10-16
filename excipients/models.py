@@ -1,0 +1,465 @@
+from __future__ import absolute_import
+from collections import (
+    namedtuple,
+    OrderedDict,
+)
+import itertools
+import operator
+import datetime as dt
+import requests
+from flask import current_app
+from sqlalchemy import (
+    cast,
+    Column,
+    Date,
+    DateTime,
+    extract,
+    ForeignKey,
+    func,
+    Index,
+    Integer,
+    String,
+    text,
+    literal, and_)
+from sqlalchemy.dialects.postgresql import (
+    ARRAY,
+    JSONB,
+)
+
+from sqlalchemy.ext.associationproxy import association_proxy
+from sqlalchemy.ext.declarative import declared_attr
+from sqlalchemy.ext.hybrid import hybrid_property
+from rdalchemy import Mol
+from . import db
+from sqlalchemy.orm import foreign
+from werkzeug.utils import cached_property
+
+DEFAULT_ZINC_SUBSTANCE_URL = 'http://zinc15.docking.org/substances/all.json'
+DEFAULT_ZINC_FIELDS = [
+    'zinc_id', 'smiles',
+    'purchasability', 'reactivity',
+    'rings', 'catitems',
+    'trials', 'references',
+    'genes'
+]
+
+
+ZincSubstanceData = namedtuple('ZincSubstanceData',
+                               ('zinc_id', 'smiles', 'purchasability', 'reactivity'))
+ExcipientZincData = namedtuple('ExcipientZincData',
+                               ('substances', 'rings', 'catitems', 'trials', 'references', 'genes'))
+
+
+
+# Import Flask-SQLAlchemy objects
+Model = db.Model
+backref = db.backref
+relationship = db.relationship
+
+
+class RegisterDict(OrderedDict):
+    def register(self, name=None):
+        def wrapper(wrapped):
+            use_name = name or getattr(wrapped, '__register_as__')
+            self[use_name] = wrapped
+            return wrapped
+        return wrapper
+
+
+KINDS_OF_EXCIPIENTS = RegisterDict()
+
+
+def ExtensibleTableMixin(object):
+    @declared_attr
+    def __tablename__(cls):
+        return getattr(cls, '__real_tablename__', cls.__name__.lower())
+
+    @declared_attr
+    def __table_args__(cls):
+        args_list = []
+        args_dict = {}
+
+        arg_sources = []
+
+        for base in cls.__bases__:
+            #if not isinstance(base, ExtensibleTableMixin) and hasattr(base, '__table_args__'):
+            #    arg_sources.append(getattr(base, '__table_args__'))
+            if hasattr(base, '__extra_table_args__'):
+                arg_sources.append(getattr(base, '__extra_table_args__', ()))
+        if hasattr(cls, '__extra_table_args'):
+            arg_sources.append(getattr(cls, '__extra_table_args__', ()))
+        if hasattr(cls, '__final_table_args__'):
+            arg_sources.append(getattr(cls, '__final_table_args__', ()))
+
+        arg_sources = [arg_source for arg_source in arg_sources if arg_source]
+
+        for base_args in arg_sources:
+            if isinstance(base_args, dict):
+                args_dict.update(base_args)
+            elif isinstance(base_args, (list, tuple)):
+                if isinstance(base_args[-1], dict):
+                    args_dict.update(base_args[-1])
+                    args_list.extend(base_args[:-1])
+                else:
+                    args_list.extend(base_args)
+            else:
+                raise ValueError("Invalid __table_args__ type: {!r}".format(type(base_args)))
+
+
+class MoleculeMixin(object):
+    NAME_ATTRIBUTE = None
+    structure = Column('smiles', Mol, nullable=False)
+
+    @staticmethod
+    def __molecular_table_args__(cls):
+        return (
+            # Create a GIST index for the RDKit chemical structure (sub/super structure)
+            Index('ix_{}_structure'.format(cls.__tablename__),
+                  cls.structure,
+                  postgresql_using='gist'),
+            # Create an index on the fingerprint function, instead of explicitly
+            # storing fingerprints
+            Index('ix_{}_fp_fn'.format(cls.__tablename__),
+                  cls.structure.rdkit_fp,
+                  postgresql_using='gist'),
+            # Store a functional index of the InChI key as a unique constraint for molecules since RDKit's mol object
+            # does not enforce uniqueness with stereochemistry
+            Index('ix_{}_inchikey_fn'.format(cls.__tablename__),
+                  cls.structure.inchikey),
+        )
+
+    def __init__(self, **kwargs):
+        if 'smiles' in kwargs:
+            if 'structure' in kwargs:
+                raise ValueError("Cannot create {!r} with 'smiles' and 'structure' arguments".format(type(self)))
+            kwargs['structure'] = kwargs.pop('smiles')
+        if 'structure' in kwargs:
+            kwargs['structure'] = coerse_to_mol(kwargs['structure'])
+        super(MoleculeMixin, self).__init__(**kwargs)
+
+    def _normalize_kwargs_structure(self, kwargs):
+        raw_structure = kwargs.pop('smiles', kwargs.get('structure'))
+        if raw_structure is not None:
+            kwargs['structure'] = coerse_to_mol(raw_structure)
+        return kwargs
+
+    def smiles_line(self, name=None, delimiter=' '):
+        if name is None and self.NAME_ATTRIBUTE:
+            name = getattr(self, self.NAME_ATTRIBUTE)
+        return u"{0}{1}{2}".format(self.smiles, delimiter, name).strip()
+
+    @declared_attr
+    def mwt(cls_):
+
+        @hybrid_property
+        def mwt(self):
+            return self.structure.mwt
+
+        @mwt.comparator
+        def mwt(cls):
+            return cls.structure.mwt
+
+        return mwt
+
+    @declared_attr
+    def num_heavy_atoms(cls_):
+        @hybrid_property
+        def num_heavy_atoms(self):
+            return self.structure.num_heavy_atoms
+
+        @num_heavy_atoms.comparator
+        def num_heavy_atoms(cls):
+            return cls.structure.num_heavy_atoms
+
+        return num_heavy_atoms
+
+    @hybrid_property
+    def logp(self):
+        return self.structure.logp
+
+    @logp.comparator
+    def logp(cls):
+        return cls.structure.logp
+
+    @declared_attr
+    def smiles(cls_):
+        @hybrid_property
+        def smiles(self):
+            return self.structure.as_smiles
+
+        @smiles.setter
+        def smiles(self, value):
+            self.structure = coerse_to_mol(value)
+
+        @smiles.comparator
+        def smiles(cls):
+            return cls.structure
+
+        return smiles
+
+    @hybrid_property
+    def mol(self):
+        mol = self.structure.as_mol
+        if self.NAME_ATTRIBUTE:
+            name = str(getattr(self, self.NAME_ATTRIBUTE))
+            mol.SetProp('_Name', name)
+        return mol
+
+    @mol.comparator
+    def mol(cls):
+        return cls.strucutre
+
+    @hybrid_property
+    def inchi(self):
+        return self.structure.as_inchi
+
+    @inchi.comparator
+    def inchi(cls):
+        return cls.structure.inchi.collate('ASCII')
+
+    @declared_attr
+    def inchikey(cls_):
+        @hybrid_property
+        def inchikey(self):
+            return self.structure.as_inchikey
+
+        @inchikey.comparator
+        def inchikey(cls):
+            return cls.structure.inchikey.collate('C')
+
+        return inchikey
+
+    @declared_attr
+    def fp(cls_):
+        @hybrid_property
+        def fp(self):
+            return self.structure.rdkit_fp
+
+        @hybrid_property
+        def fp(cls):
+            return cls.structure.rdkit_fp
+
+        return fp
+
+
+class Excipient(Model):
+    __tablename__ = 'excipient'
+    __register_as__ = 'unresolved'
+
+    excipient_id = Column('excipient_id', Integer, primary_key=True)
+    kind = Column(String(13))
+    token = Column('token', String(100), nullable=False, unique=True, index=True)
+    name = Column('name', String, nullable=False, unique=True, index=True)
+    added = Column('added', DateTime, default=dt.datetime.now, server_default=text('NOW()'), nullable=False)
+
+    synonyms = association_proxy('synonym_entries', 'value')
+
+    molecular_excipient_data = relationship(lambda: MolecularExcipientDataOnly,
+                                            primaryjoin=lambda: Excipient.excipient_id
+                                                                    == MolecularExcipientDataOnly.excipient_id,
+                                            remote_side=lambda: MolecularExcipientDataOnly.excipient_id,
+                                            backref=backref('base_excipient_data',
+                                                            remote_side=excipient_id))
+
+
+    non_excipient_data = relationship(lambda: NonExcipientDataOnly,
+                                      primaryjoin=lambda: Excipient.excipient_id\
+                                                            == foreign(NonExcipientDataOnly.excipient_id),
+                                      remote_side=lambda: NonExcipientDataOnly.excipient_id,
+                                      backref=backref('base_excipient_data',
+                                                      remote_side=excipient_id))
+
+    __table_args__ = (
+        Index('ix_excipient_name_text',
+              func.to_tsvector('english', name),
+              postgresql_using='gist'),
+    )
+
+    __mapper_args__ = {
+        'polymorphic_on': kind,
+        'polymorphic_identity': __register_as__,
+        'with_polymorphic': '*'
+    }
+
+    @hybrid_property
+    def only_of_kind(self):
+        return self.kind
+
+    @only_of_kind.expression
+    def only_of_kind(cls):
+        return Excipient.kind == cls.__register_as__
+
+    def __init__(self, **kwargs):
+        if 'token' not in kwargs and 'name' in kwargs:
+            kwargs['token'] = self.string_to_token(kwargs['name'])
+        if 'token' in kwargs:
+            kwargs['token'] = kwargs['token'][:100]
+        super(Excipient, self).__init__(**kwargs)
+
+    @staticmethod
+    def string_to_token(token):
+        token = token.lower()
+        token = token.replace(' ', '_').replace('/', '_')
+        token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))
+        return token
+
+    def __str__(self):
+        return self.name
+
+    def __repr__(self):
+        return "<Excipient(excipient_id={0.excipient_id!r}, kind={0.kind!r}, name={0.name!r})>".format(self)
+
+
+class MolecularExcipient(MoleculeMixin, Excipient):
+    __tablename__ = 'mol_excipient'
+    __register_as__ = 'molecular'
+
+    excipient_id = Column('excipient_id', ForeignKey(Excipient.excipient_id), primary_key=True)
+    structure =  Column('smiles', Mol, nullable=False)
+    zinc_sub_ids = Column('zinc_sub_ids', ARRAY(Integer), nullable=True, default=None)
+    zinc_cache = Column('zinc_cache', JSONB, nullable=True, default=None)
+
+    @property
+    def zinc_substance_data(self):
+        if len(self.zinc_sub_ids) == 0:
+            return []
+        elif self.zinc_cache is None:
+            try:
+                self.zinc_cache = load_substance_data_from_zinc(self.zinc_sub_ids)
+            except ValueError:
+                return []
+        return self.zinc_cache
+
+    @cached_property
+    def zinc_data(self):
+        field_data = {k: [] for k in ExcipientZincData._fields}
+        for data in self.zinc_substance_data:
+            substance_data = {}
+            for key, value in data.items():
+                if key in ZincSubstanceData._fields:
+                    substance_data[key] = value
+                elif key in ExcipientZincData._fields:
+                    field_data.setdefault(key, []).extend(value)
+            field_data.setdefault('substances', []).append(ZincSubstanceData(**substance_data))
+
+        excipient_data = ExcipientZincData(**field_data)
+        return excipient_data
+
+    @property
+    def substaces(self):
+        return self.zinc_data.substances
+
+    @property
+    def rings(self):
+        return self.zinc_data.rings
+
+    @property
+    def genes(self):
+        return self.zinc_data.genes
+
+    @property
+    def trials(self):
+        return self.zinc_data.trials
+
+    @property
+    def references(self):
+        return self.zinc_data.references
+
+    @property
+    def catitems(self):
+        return self.zinc_data.catitems
+
+    @property
+    def catalogs(self):
+        catalog_key = operator.itemgetter('catalog_short_name')
+        cat_items = sorted(self.catitems, key=catalog_key)
+        grouper = itertools.groupby(cat_items, key=catalog_key)
+        catalogs = {}
+        for catalog_name, catalog_items in grouper:
+            catalogs.setdefault(catalog_name, []).extend(catalog_items)
+        return catalogs
+
+    @declared_attr
+    def __table_args__(cls):
+        return MoleculeMixin.__molecular_table_args__(cls) + (
+            Index('ix_molecular_excipient_zinc_sub_ids', cls.zinc_sub_ids,
+                  postgresql_using='gist', postgresql_ops='gist__int_ops'),
+            Index('ix_molecular_excipient_zinc_cache', cls.zinc_cache, postgresql_using='gin'),
+        )
+
+    __mapper_args__ = {
+        'polymorphic_identity': __register_as__,
+    }
+
+
+class NonExcipient(MolecularExcipient):
+    __tablename__ = 'non_excipient'
+    __register_as__ = 'non-excipient'
+
+    excipient_id = Column('excipient_id', ForeignKey(MolecularExcipient.excipient_id), primary_key=True)
+    reason = Column('reason', String, nullable=False, index=True)
+
+    __table_args__ = ()
+
+    __mapper_args__ = {
+        'polymorphic_identity': __register_as__,
+    }
+
+
+class MolecularExcipientDataOnly(MoleculeMixin, Model):
+    __table__ = MolecularExcipient.__table__
+
+    excipient_id = __table__.c.excipient_id
+    structure = __table__.c.smiles
+    zinc_sub_ids = __table__.c.zinc_sub_ids
+    zinc_cache = __table__.c.zinc_cache
+
+
+class NonExcipientDataOnly(Model):
+    __table__ = NonExcipient.__table__
+
+    excipient_id = __table__.c.excipient_id
+    reason = __table__.c.reason
+
+
+KINDS_OF_EXCIPIENTS.update({
+    Excipient.__register_as__: Excipient,
+    MolecularExcipient.__register_as__: MolecularExcipient,
+    NonExcipient.__register_as__: NonExcipient,
+})
+
+
+class ExcipientSynonym(Model):
+    __tablename__ = 'synonym'
+
+    synonym_id = Column('synonym_id', Integer, primary_key=True)
+    excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=False)
+    kind = Column('kind', String(), index=True, nullable=False, default='unknown', server_default=literal('unknown'))
+    value = Column('value', String(), index=True, nullable=False)
+
+    __table_args__ = (
+        Index('ix_synonym_value_ts', func.to_tsvector('english', value), postgresql_using='gist'),
+    )
+
+    excipient = relationship(Excipient,
+                             primaryjoin=excipient_fk == Excipient.excipient_id,
+                             uselist=False,
+                             backref=backref('synonym_entries',
+                                             uselist=True,
+                                             lazy='dynamic'))
+
+
+def coerse_to_mol(data, template=MoleculeMixin.structure):
+    """ Cast input to Mol element of same type as Aggregator.structure """
+    return template.type.bind_expression(data)
+
+
+def load_substance_data_from_zinc(zinc_ids,
+                                  zinc_url=DEFAULT_ZINC_SUBSTANCE_URL,
+                                  zinc_fields=DEFAULT_ZINC_FIELDS):
+    zinc_response = requests.get(zinc_url, params={
+        'output_fields': zinc_fields,
+        'zinc_id-in': zinc_ids
+    })
+    zinc_data = zinc_response.json()
+    return zinc_data

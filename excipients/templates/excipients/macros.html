@@ -1,0 +1,148 @@
+{%- macro render_excipient_tile(excipient, include_image=False, include_reason=False, include_name=True) -%}
+<div class="excipient molecule thumbnail">
+    <a href="{{ url_for('.excipient_detail', token=excipient.token) }}">
+        {% if include_image and excipient.smiles %}
+        <img src="{{ url_for('.draw', smiles=excipient.smiles, variant='large') }}"
+             alt="{{ excipient.smiles }}">
+        {% endif %}
+        {% if include_name %}
+        <span class="caption name">
+            {{ caller and caller(excipient) or excipient.name }}
+        </span>
+        {% endif %}
+        {% if include_reason and excipient.reason %}
+        <span class="caption reason">
+            {{ excipient.reason }}
+        </span>
+        {% endif %}
+    </a>
+</div>
+{%- endmacro -%}
+
+{%- macro render_excipient_smiles_field(excipient) -%}
+<div class="panel panel-default">
+    <div class="panel-body">
+        <div class="input-group input-sm">
+            <label for="excipient-smiles-field"
+                   class="input-group-addon"
+                   title="Click to copy to clipboard">SMILES</label>
+            <input type="text" class="form-control" id="excipient-smiles-field" readonly value="{{ excipient.smiles }}">
+            <span class="input-group-btn">
+                <button class="btn btn-default" type="button"><span class=" glyphicon glyphicon-pencil"></span> <span class="sr-only">Copy</span></button>
+              </span>
+        </div>
+    </div>
+    <table class="table table-condensed table-responsive">
+        <thead>
+            <tr>
+                <th><abbr title="Molecular Weight">Mwt.</abbr></th>
+                <th><abbr title="Partition Coefficient">LogP</abbr></th>
+                <th><abbr title="Hydrogen Bond Donors">HBD</abbr></th>
+                <th><abbr title="Hydrogen Bond Accpetors">HBA</abbr></th>
+                <th><abbr title="Polar Surface Area">PSA</abbr></th>
+                <th><abbr title="Rotatable Bonds">RB</abbr></th>
+                <th><abbr title="Fraction CSP3">CSP3</abbr></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td title="Molecular Weight">{{ excipient.structure.mwt | round(0) }}</td>
+                <td title="Partition Coefficient">{{ excipient.structure.logp | round(1) }}</td>
+                <td title="Hydrogen Bond Donors">{{ excipient.structure.hbd }}</td>
+                <td title="Hydrogen Bond Accpetors">{{ excipient.structure.hba }}</td>
+                <td title="Polar Surface Area">{{ excipient.structure.tpsa | round(0) }}</td>
+                <td title="Rotatable Bonds">{{ excipient.structure.num_rotatable_bonds }}</td>
+                <td title="Fraction CSP3">{{ excipient.structure.fractioncsp3 | round(2) }}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+{%- endmacro -%}
+
+
+{%- macro render_excipient_table(excipients, include_image=False, include_reason=False) -%}
+{%- if excipients.page and excipients.per_page -%}
+{%- set _number_start = (excipients.page - 1)* excipients.per_page -%}
+{%- else -%}
+{%- set _number_start = 0 -%}
+{%- endif -%}
+<table class="table table-striped table-condensed table-hover">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>More Info.</th>
+            {% if include_reason %}
+            <th>Reason</th>
+            {% endif %}
+            {% if include_image %}
+            <th>Structure</th>
+            {% endif %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for excipient in excipients.items %}
+        <tr>
+            <td title="#">{{ _number_start + loop.index }}</td>
+            <td title="Name">
+                <a href="{{ url_for('.excipient_detail', token=excipient.token) }}">
+                    {{ excipient.name }}
+                </a>
+            </td>
+            <td title="More Info">
+                <a href="https://wikipedia.org/w/index.php?search={{ excipient.name | urlencode }}">
+                    Wikipedia
+                </a>
+            </td>
+            {% if include_reason %}
+            <td title="Reason">{{ excipient.reason }}</td>
+            {% endif %}
+            {% if include_image %}
+            <td title="Structure">
+                {% if excipient.smiles %}
+                <img src="{{ url_for('.draw', smiles=excipient.smiles) }}"
+                     alt="{{ excipient.smiles }}">
+                {% endif %}
+            </td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{%- endmacro -%}
+
+{%- macro render_excipient_details_table(excipient) -%}
+<table class="table table-striped table-condensed table-hover table-numeric">
+    <thead>
+        <tr>
+            <th><abbr title="Partition Coefficient">logP</abbr></th>
+            <th><abbr title="Molecular Weight [Da]">Weight</abbr></th>
+            <th>Heavy Atoms</th>
+            <th>&hellip;</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>{{ excipient.logp }}</td>
+            <td>{{ excipient.mwt }}</td>
+            <td>{{ excipient.num_heavy_atoms }}</td>
+            <td>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
+                      <span class="glyphicon glyphicon-download-alt" aria-label="Download" title="Download">
+                          <span class="sr-only">Download</span>
+                      </span>
+                      <span class="caret"></span>
+                  </button>
+                  <ul class="dropdown-menu pull-right" role="menu">
+                      <li><a href="{{ url_for('.excipient_represent', agg_id=excipient.id, format='smi') }}">SMILES</a></li>
+                      <li><a href="{{ url_for('.excipient_represent', agg_id=excipient.id, format='inchi') }}">InChI</a></li>
+                      <li><a href="{{ url_for('.excipient_represent', agg_id=excipient.id, format='pdb') }}">PDB</a></li>
+                      <li><a href="{{ url_for('.excipient_represent', agg_id=excipient.id, format='sdf') }}">SDF</a></li
+                  </ul>
+                </div>
+            </td>
+        </tr>
+    </tbody>
+</table>
+{%- endmacro -%}
