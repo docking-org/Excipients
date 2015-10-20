@@ -155,3 +155,21 @@ footer .footer-nav {
 .dl-horizontal > dd > ul.list-inline {
     margin-bottom: 0;
 }
+
+.tiles .thumbnail {
+    border: none;
+}
+
+.thumbnail > h4, .thumbnail > h5, .thumbnail .caption {
+    margin: 0;
+    padding: 0;
+    display: block;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.loading {
+    min-height: 150px;
+    background: url('loading-small.gif') no-repeat center center;
+}

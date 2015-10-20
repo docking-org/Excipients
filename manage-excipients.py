@@ -99,11 +99,14 @@ def load_excipients(kind, excipients=sys.stdin, check=False):
 
 
 @manager.option('url', nargs='?', default='http://zinc15.docking.org', help="ZINC API Base URL")
+@manager.option('--ids', nargs='?', type=argparse.FileType('r'), default=None,
+                help="An optional file containing ZINC IDs to update")
 @manager.option('--no-wipe', dest='wipe', action='store_false', default=True,
                 help="Append existing data instead of reloading")
 @manager.option('--verbose', action='store_true', default=False, help="Be noisy")
-def pull_zinc_data(url='http://zinc15.docking.org', wipe=True, verbose=False):
+def pull_zinc_data(url='http://zinc15.docking.org', ids=None, wipe=True, verbose=False):
     return actions.pull_zinc_data(zinc_api_base=url,
+                                  ids_file=ids,
                                   verbose=verbose,
                                   wipe=wipe,
                                   logger=current_app.logger)

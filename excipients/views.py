@@ -5,11 +5,13 @@ from flask import(
     json,
     render_template,
     request,
-    current_app)
+    current_app, make_response)
+from sqlalchemy import or_
 from .core import (
     app,
     db,
 )
+from excipients.actions import find_similar_in_zinc
 from .models import (
     KINDS_OF_EXCIPIENTS,
     Excipient,
@@ -105,3 +107,27 @@ def excipient_detail(token):
         raise abort(404)
     return render_template('excipients/detail.html',
                            excipient=excipient)
+
+
+@app.route('/proxy/zinc-analogs.json')
+def get_zinc_analogs():
+    name = request.args.get('for', None)
+    if not name:
+        raise abort(400)
+
+    query = db.session.query(MolecularExcipient)
+    query = query.filter(or_(MolecularExcipient.name == name,
+                             MolecularExcipient.token == name))
+    excipient = query.first()
+
+    if not excipient:
+        raise abort(404)
+
+    smiles = excipient.smiles
+
+    found = find_similar_in_zinc(smiles,
+                                 subset=current_app.config.get('ZINC_SIMILARITY_SUBSET', 'for-sale'),
+                                 threshold=current_app.config.get('ZINC_SIMILARITY_THRESHOLD', 70),
+                                 count=current_app.config.get('ZINC_SIMILARITY_LIMIT', 4))
+
+    return make_response(json.dumps(found), 200, {'mime_type': 'application/json'})

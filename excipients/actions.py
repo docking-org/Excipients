@@ -95,7 +95,10 @@ def init_excipient_data(source, kind, check=False, logger=logging):
     db.session.commit()
 
 
-def pull_zinc_data(zinc_api_base='http://zinc15.docking.org', wipe=True, verbose=False, logger=logging):
+def pull_zinc_data(zinc_api_base='http://zinc15.docking.org',
+                   ids_file=None,
+                   wipe=True,
+                   verbose=False, logger=logging):
     if verbose:
         if logger is logging:
             logging.basicConfig(level=logging.DEBUG)
@@ -111,6 +114,10 @@ def pull_zinc_data(zinc_api_base='http://zinc15.docking.org', wipe=True, verbose
     zinc_excipients = db.session.query(MolecularExcipient)\
                         .filter(MolecularExcipient.zinc_sub_ids != [])\
                         .yield_per(chunk_size)
+
+    if ids_file:
+        sub_ids = [int(sub_id.strip()) for sub_id in ids_file if sub_id.strip()]
+        zinc_excipients = zinc_excipients.filter(MolecularExcipient.zinc_sub_ids.overlap(sub_ids))
 
     excipient_chunks = _grouper(zinc_excipients, chunk_size)
     expected_sub_ids = set()
@@ -249,6 +256,38 @@ def annotate_excipients(source, wipe=False, verbose=False, logger=logging):
             '\n'.join(['\t{}'.format(e) for e in missing_excipients])
         ))
     db.session.commit()
+
+
+def find_similar_in_zinc(smiles,
+                         subset='for-sale',
+                         threshold=70,
+                         count=6,
+                         zinc_api_base='http://zinc15.docking.org'):
+    if isinstance(subset, (tuple, list)):
+        subset = '+'.join(subset)
+
+    if count is None:
+        count = 'all'
+
+    url = '{}/substances/subsets/{}.json'.format(zinc_api_base, subset)
+    params = {
+        'ecfp4_fp-tanimoto-{:d}'.format(threshold): smiles,
+        'output_fields': ['smiles', 'short_zinc_id', 'preferred_name', 'purchasability', 'features', 'similarity'],
+        'count': count
+    }
+    response = requests.get(url, params=params)
+
+    try:
+        found = response.json()
+    except ValueError:
+        found = []
+
+    for row in found:
+        if row['purchasability'] == 'Premier':
+            row['purchasability'] = 'In-Stock'
+        row['features'] = row['features'] or []
+
+    return found
 
 
 def _grouper(iterable, n, fillvalue=None):

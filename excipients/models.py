@@ -372,6 +372,10 @@ class MolecularExcipient(MoleculeMixin, Excipient):
         return excipient_data
 
     @property
+    def zinc_ids(self):
+        return ['ZINC{:d}'.format(sub_id) for sub_id in self.zinc_sub_ids]
+
+    @property
     def substaces(self):
         return self.zinc_data.substances
 

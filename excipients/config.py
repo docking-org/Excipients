@@ -2,7 +2,7 @@ PORT = 8099
 DEBUG = True
 
 # Database Configuration
-SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi.compbio.ucsf.edu/excipients'
+SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients'
 SQLALCHEMY_ECHO = False
 
 # Administrator Configuration { Username: (PASSWORD_HASH, EMAIL_ADDRESS), }
@@ -18,3 +18,7 @@ SECRET_KEY = 'eiGhohqu9ohGh2thaidapais0Oj5aiz9eivoeTiefe6teiz4Xez3paicooG2woh1'
 MOLECULES_DISPLAY_IMAGE_SIZE = (300,300)
 MOLECULES_DISPLAY_PER_PAGE = 36
 MOLECULE_SEARCH_RESULT_LIMIT = None
+
+ZINC_SIMILARITY_SUBSET = 'for-sale'
+ZINC_SIMILARITY_THRESHOLD = 70
+ZINC_SIMILARITY_LIMIT = 4
