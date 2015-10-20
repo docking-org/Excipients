@@ -6,6 +6,7 @@ from collections import (
 import itertools
 import operator
 import datetime as dt
+from decimal import Decimal
 import requests
 from flask import current_app
 from sqlalchemy import (
@@ -20,7 +21,7 @@ from sqlalchemy import (
     Integer,
     String,
     text,
-    literal, and_)
+    literal, and_, Numeric, Enum)
 from sqlalchemy.dialects.postgresql import (
     ARRAY,
     JSONB,
@@ -36,11 +37,34 @@ from werkzeug.utils import cached_property
 
 DEFAULT_ZINC_SUBSTANCE_URL = 'http://zinc15.docking.org/substances/all.json'
 DEFAULT_ZINC_FIELDS = [
+    'sub_id',  # Removed at loading
     'zinc_id', 'smiles',
     'purchasability', 'reactivity',
     'rings', 'catitems',
     'trials', 'references',
     'genes'
+]
+
+DOSAGE_UNITS = [
+    '%%',
+    'GM',
+    'MG',
+    'ML',
+    'NA',
+    '%%V/V',
+    '%%W/V',
+    '%%W/W',
+    'PotencyUnit',
+]
+
+
+SYNONYM_KINDS = [
+    'UNKNOWN',
+    'CAS',
+    'UNII',
+    'WHO',
+    'TRADE',
+    'COMPOUND',
 ]
 
 
@@ -251,6 +275,7 @@ class Excipient(Model):
     token = Column('token', String(100), nullable=False, unique=True, index=True)
     name = Column('name', String, nullable=False, unique=True, index=True)
     added = Column('added', DateTime, default=dt.datetime.now, server_default=text('NOW()'), nullable=False)
+    raw_data = Column('raw_data', JSONB, nullable=True, default=[], server_default=literal('[]'))
 
     synonyms = association_proxy('synonym_entries', 'value')
 
@@ -324,9 +349,10 @@ class MolecularExcipient(MoleculeMixin, Excipient):
         if len(self.zinc_sub_ids) == 0:
             return []
         elif self.zinc_cache is None:
-            try:
-                self.zinc_cache = load_substance_data_from_zinc(self.zinc_sub_ids)
-            except ValueError:
+            data, download = load_substance_data_from_zinc(self.zinc_sub_ids)
+            if data:
+                self.zinc_cache = data
+            else:
                 return []
         return self.zinc_cache
 
@@ -414,12 +440,25 @@ class MolecularExcipientDataOnly(MoleculeMixin, Model):
     zinc_sub_ids = __table__.c.zinc_sub_ids
     zinc_cache = __table__.c.zinc_cache
 
+    def __str__(self):
+        return self.smiles
+
+    def __repr__(self):
+        return 'MolecularExcipientDataOnly(excipient_id={0.excipient_id!r}, structure={0.structure!r},'\
+               ' zinc_sub_ids={0.zinc_sub_ids!r})'.format(self)
+
 
 class NonExcipientDataOnly(Model):
     __table__ = NonExcipient.__table__
 
     excipient_id = __table__.c.excipient_id
     reason = __table__.c.reason
+
+    def __str__(self):
+        return self.reason
+
+    def __repr__(self):
+        return 'NonExcipientDataOnly(excipient_id={0.excipient_id!r}, reason={0.reason!r})'.format(self)
 
 
 KINDS_OF_EXCIPIENTS.update({
@@ -429,12 +468,51 @@ KINDS_OF_EXCIPIENTS.update({
 })
 
 
+class ExcipientDosage(Model):
+    __tablename__ = 'dosage'
+
+    dosage_id = Column('dosage_id', Integer, primary_key=True)
+    excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=False)
+    route = Column('route', String(75), index=True, nullable=False)  # Longest seen is 53 Characters
+    form = Column('form', String(), nullable=False)
+    potency_amount = Column('potency_amount', Numeric(precision=4), nullable=True)
+    potency_units = Column('potency_units', Enum(*DOSAGE_UNITS, name='dosage_units'), nullable=True)
+
+    __table_args = (
+        Index('ix_dosage_form_ts', func.to_tsvector('english', form), postgresql_using='gist'),
+    )
+
+    excipient = relationship(Excipient,
+                             primaryjoin=Excipient.excipient_id == excipient_fk,
+                             uselist=False,
+                             backref=backref('dosages',
+                                             uselist=True))
+
+    def __eq__(self, other):
+        check_attrs = ()
+
+        if getattr(self, 'dosage_id', None) and getattr(other, 'dosage_id', None):
+            check_attrs += ('dosage_id',)
+        if getattr(self, 'excipient_fk', None)  and getattr(other, 'excipient_fk', None):
+            check_attrs += ('excipient_fk',)
+        check_attrs += ('route', 'form', 'potency_amount', 'potency_units')
+
+        return all(getattr(self, attr) == getattr(other, attr) for attr in check_attrs)
+
+    def __str__(self):
+        return self.reason
+
+    def __repr__(self):
+        return 'ExcipientDosage(dosage_id={0.dosage_id!r}, excipient_fk={0.excipient_fk!r},'\
+               ' route={0.route!r}, form={0.form!r})'.format(self)
+
+
 class ExcipientSynonym(Model):
     __tablename__ = 'synonym'
 
     synonym_id = Column('synonym_id', Integer, primary_key=True)
     excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=False)
-    kind = Column('kind', String(), index=True, nullable=False, default='unknown', server_default=literal('unknown'))
+    kind = Column('kind', Enum(*SYNONYM_KINDS, name='synonym_kinds'), index=True, nullable=False, default='UNKNOWN')
     value = Column('value', String(), index=True, nullable=False)
 
     __table_args__ = (
@@ -445,8 +523,25 @@ class ExcipientSynonym(Model):
                              primaryjoin=excipient_fk == Excipient.excipient_id,
                              uselist=False,
                              backref=backref('synonym_entries',
-                                             uselist=True,
-                                             lazy='dynamic'))
+                                             uselist=True))
+
+    def __eq__(self, other):
+        check_attrs = ()
+
+        if getattr(self, 'synonym_id', None) and getattr(other, 'synonym_id', None):
+            check_attrs += ('synonym_id',)
+        if getattr(self, 'excipient_fk', None) and getattr(other, 'excipient_fk', None):
+            check_attrs += ('excipient_fk',)
+        check_attrs += ('kind', 'kind')
+
+        return all(getattr(self, attr) == getattr(other, attr) for attr in check_attrs)
+
+    def __str__(self):
+        return self.value
+
+    def __repr__(self):
+        return 'ExcipientSynonym(synonym_id={0.synonym_id!r}, excipient_fk={0.excipient_fk!r},'\
+               ' kind={0.kind!r}, value={0.value!r})'.format(self)
 
 
 def coerse_to_mol(data, template=MoleculeMixin.structure):
@@ -461,5 +556,8 @@ def load_substance_data_from_zinc(zinc_ids,
         'output_fields': zinc_fields,
         'zinc_id-in': zinc_ids
     })
-    zinc_data = zinc_response.json()
-    return zinc_data
+    try:
+        zinc_data = zinc_response.json()
+    except ValueError:
+        zinc_data = None
+    return zinc_data, zinc_response

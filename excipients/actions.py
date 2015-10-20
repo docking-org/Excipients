@@ -1,17 +1,24 @@
 from __future__ import absolute_import, print_function
+from collections import defaultdict
 
 import csv
 import itertools
+import operator
+from decimal import Decimal
 import os
 import logging
 import requests
+import time
 
 from .core import db
-from . import models
 from excipients.models import (
-    Excipient,
     KINDS_OF_EXCIPIENTS,
+    Excipient,
     MolecularExcipient,
+    NonExcipient,
+    ExcipientSynonym,
+    ExcipientDosage,
+    load_substance_data_from_zinc,
 )
 
 
@@ -21,16 +28,17 @@ def init_db():
 
 def wipe_all_data(yes_really=False, logger=logging):
     logger.warn("Deleting ALL excipient data!")
-    models.ExcipientSynonym.query.delete()
-    models.NonExcipient.query.delete()
-    models.MolecularExcipient.query.delete()
-    models.Excipient.query.delete()
+    db.session.query(ExcipientSynonym).delete()
+    db.session.query(ExcipientDosage).delete()
+    db.session.query(NonExcipient).delete()
+    db.session.query(MolecularExcipient).delete()
+    db.session.query(Excipient).delete()
 
     if yes_really == 'yes':
         db.session.commit()
     else:
         db.session.rollback()
-        logger.error("Aborting! Make sure you really mean it next time")
+        logger.error("Aborting! Make sure you really mean it next time (-y yes)")
 
 
 def init_excipient_data(source, kind, check=False, logger=logging):
@@ -55,7 +63,7 @@ def init_excipient_data(source, kind, check=False, logger=logging):
     for row in reader:
 
         entity = {}
-        entity['name'] = row['name']
+        entity['name'] = row.get('name')
 
         if 'token' in row:
             entity['token'] = cls.string_to_token(row['token'])
@@ -73,19 +81,21 @@ def init_excipient_data(source, kind, check=False, logger=logging):
             reason = row.get('reason', None)
             entity['reason'] = reason
 
-        instance = cls(**entity)
-        if not check or db.session.query(Excipient).filter(Excipient.token == instance.token).first() is None:
-            db.session.add(instance)
-            seen += 1
+        if not entity['name']:
+            failed += 1
         else:
-            skipped += 1
+            instance = cls(**entity)
+            if not check or db.session.query(Excipient).filter(Excipient.token == instance.token).first() is None:
+                db.session.add(instance)
+                seen += 1
+            else:
+                skipped += 1
 
-
-    logger.info("Adding {:d} excipients (skipped {:d})".format(seen, skipped))
+    logger.info("Adding {:d} excipients (skipped {:d}, failed {:d})".format(seen, skipped, failed))
     db.session.commit()
 
 
-def pull_zinc_data(zinc_api_base='http://zinc15.docking.org', verbose=False, logger=logging):
+def pull_zinc_data(zinc_api_base='http://zinc15.docking.org', wipe=True, verbose=False, logger=logging):
     if verbose:
         if logger is logging:
             logging.basicConfig(level=logging.DEBUG)
@@ -94,37 +104,149 @@ def pull_zinc_data(zinc_api_base='http://zinc15.docking.org', verbose=False, log
             request_logger = logging.getLogger("requests.packages.urllib3")
             request_logger.setLevel(logging.DEBUG)
 
-    failed_excipients = []
     unchanged = updated = failed = 0
+    chunk_size = 10
 
     zinc_url = os.path.join(zinc_api_base, 'substances/subsets/all.json')
     zinc_excipients = db.session.query(MolecularExcipient)\
                         .filter(MolecularExcipient.zinc_sub_ids != [])\
-                        .yield_per(10)
+                        .yield_per(chunk_size)
 
-    for excipient in zinc_excipients:
-        try:
-            zinc_data = load_substance_data_from_zinc(excipient.zinc_sub_ids, zinc_url=zinc_url)
-        except ValueError as e:
-            logger.warn("Failed to parse response for {} ({}): {}".format(
-                excipient.name,
-                ' '.join(map(str, excipient.zinc_sub_ids)),
-                str(e)
-            ))
-            failed_excipients.append(excipient)
-            failed += 1
-        else:
-            if zinc_data == excipient.zinc_cache:
-                unchanged += 1
-            else:
-                logger.debug("Updated {} with data from {}".format(excipient.name, zinc_ids))
-                excipient.zinc_cache = zinc_data
-                updated += 1
+    excipient_chunks = _grouper(zinc_excipients, chunk_size)
+    expected_sub_ids = set()
+    received_sub_ids = set()
+    sub_id_to_excipients = defaultdict(list)
 
-    logger.notice("Updated {} excipients with ZINC data ({} failed, {} unchanged)".format(updated, failed, unchanged))
-    if failed_excipients:
+    for chunk_number, chunk in enumerate(excipient_chunks, start=1):
+        query_sub_ids = set()
+        for excipient in filter(None, chunk):
+            if wipe:
+                excipient.zinc_cache = None
+            for sub_id in excipient.zinc_sub_ids:
+                sub_id_to_excipients[sub_id].append(excipient)
+                query_sub_ids.add(sub_id)
+                expected_sub_ids.add(sub_id)
+
+        logger.debug("Retrieving ZINC data for chunk #{:d} ({:d} excipients)".format(chunk_number, len(chunk)))
+        zinc_data, zinc_download = load_substance_data_from_zinc(query_sub_ids, zinc_url=zinc_url)
+        if zinc_data is None:
+            logger.warn("Failed to parse response for chunk {:d}. Skipping".format(chunk_number))
+            logger.debug(zinc_download.text)
+            continue
+
+        for substance in zinc_data:
+            sub_id = substance.pop('sub_id')
+            received_sub_ids.add(sub_id)
+            try:
+                substance_excipients = sub_id_to_excipients[sub_id]
+            except KeyError:
+                logger.warn("Excipeint ZINC ID/Retrieved ZINC ID Miss-match {:d}".format(sub_id))
+                continue
+
+            for excipient in substance_excipients:
+                if not excipient.zinc_cache:
+                    excipient.zinc_cache = [substance]
+                elif substance in excipient.zinc_cache:
+                    unchanged += 1
+                else:
+                    excipient.zinc_cache.append(substance)
+                    updated += 1
+                    logger.debug("Updated {} with data from {!r}".format(excipient.name, sub_id))
+
+    unresolved = expected_sub_ids.symmetric_difference(received_sub_ids)
+
+    logger.info("Updated {} excipients with ZINC data ({} failed, {} unchanged)".format(updated, failed, unchanged))
+    if unresolved:
+        failed_excipients = [excipient for sub_id in unresolved for excipient in sub_id_to_excipients.get(sub_id, ())]
         logger.warn("Failed to update the following excipients: \n{}".format(
             '\n'.join(['\t{}: {!r}'.format(e.name, e.zinc_sub_ids) for e in failed_excipients])
+        ))
+    db.session.commit()
+
+
+def annotate_excipients(source, wipe=False, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    missing_excipients = []
+    not_found = annotated = failed = 0
+
+    if wipe:
+        logger.warn("Wiping all excipient synonyms and routes in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(ExcipientSynonym).delete()
+        db.session.query(ExcipientDosage).delete()
+        db.session.flush()
+
+    reader = csv.DictReader(source)
+    grouped_by_name = itertools.groupby(reader, key=operator.itemgetter('name'))
+
+    for name, routes in grouped_by_name:
+        excipient = db.session.query(Excipient).filter(Excipient.name == name).first()
+
+        if excipient is None:
+            not_found += 1
+            missing_excipients.append(name)
+            continue
+
+        excipient.raw_data = excipient.raw_data or []
+        synonyms = defaultdict(set)
+
+        for row in routes:
+            cas = row.get('cas', None)
+            unii = row.get('unii', None)
+            dosage_amount = row.get('potency_amount', None)
+            dosage_units = row.get('potency_unit', None)
+
+            route = row.get('route')
+            form = row.get('form')
+
+            excipient.raw_data.append(row)
+
+            if dosage_amount:
+                dosage_amount = Decimal(dosage_amount)
+                if not dosage_units:
+                    dosage_units = None
+            else:
+                dosage_amount = None
+                dosage_units = None
+
+            if cas:
+                synonyms['CAS'].add(cas)
+
+            if unii:
+                synonyms['UNII'].add(unii)
+
+            if not form or not route:
+                failed += 1
+                continue
+
+            dosage = ExcipientDosage(route=route,
+                                     form=form,
+                                     potency_amount=dosage_amount,
+                                     potency_units=dosage_units)
+
+            if dosage not in excipient.dosages:
+                excipient.dosages.append(dosage)
+
+        for kind, values in synonyms.items():
+            for value in values:
+                if kind and value:
+                    synonym = ExcipientSynonym(kind=kind, value=value)
+                    excipient.synonym_entries.append(synonym)
+
+        annotated += 1
+        logger.debug("Updated {}. {!r} dosages and {!r} synonyms".format(excipient.name,
+                                                                         len(excipient.dosages),
+                                                                         len(excipient.synonyms)))
+
+    logger.info("Updated {} excipients with ZINC data ({} failed, {} not found)".format(annotated, failed, not_found))
+    if missing_excipients:
+        logger.warn("Failed find the following excipients: \n{}".format(
+            '\n'.join(['\t{}'.format(e) for e in missing_excipients])
         ))
     db.session.commit()
 

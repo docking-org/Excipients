@@ -151,3 +151,7 @@ footer .footer-nav {
 .molecule.thumbnail {
     outline: 10px solid white;
 }
+
+.dl-horizontal > dd > ul.list-inline {
+    margin-bottom: 0;
+}

@@ -2,8 +2,8 @@ PORT = 8099
 DEBUG = True
 
 # Database Configuration
-SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@localhost/excipients'
-SQLALCHEMY_ECHO = True
+SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@localhost/ex2'
+SQLALCHEMY_ECHO = False
 
 # Administrator Configuration { Username: (PASSWORD_HASH, EMAIL_ADDRESS), }
 ADMINS = {
@@ -12,11 +12,9 @@ ADMINS = {
 
 # Forms Configuration
 WTF_CSRF_ENABLED = True
-SECRET_KEY = 'Shhh! This is a super secret key'
-
-DOI_URL_TPL = u"http://dx.doi.org/{0.doi}"
+SECRET_KEY = 'eiGhohqu9ohGh2thaidapais0Oj5aiz9eivoeTiefe6teiz4Xez3paicooG2woh1'
 
 # Display Configuration
 MOLECULES_DISPLAY_IMAGE_SIZE = (300,300)
-MOLECULES_DISPLAY_PER_PAGE = 30
+MOLECULES_DISPLAY_PER_PAGE = 36
 MOLECULE_SEARCH_RESULT_LIMIT = None

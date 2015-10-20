@@ -4,7 +4,7 @@
     <!-- Add Compound view header -->
     <div class="excipient body-content">
         <div class="row">
-            <div class="col-md-8">
+            <div class="col-md-7">
                 <div>
                     <h1>
                         <a href="{{ url_for('.excipient_detail', token=excipient.token) }}"
@@ -22,6 +22,10 @@
                 </div>
                 <div>
                     <dl class="dl-horizontal">
+                        {% for synonym in excipient.synonym_entries %}
+                        <dt>{{ synonym.kind }}</dt>
+                        <dd>{{ synonym.value }}</dd>
+                        {% endfor %}
                         <dt>ZINC ID(s)</dt>
                         <dd>
                             <ul class="list-inline">
@@ -31,6 +35,7 @@
                             {% endfor %}
                             </ul>
                         </dd>
+{#
                         <dt>Rings</dt>
                         <dd>
                             {% if excipient.rings %}
@@ -44,6 +49,7 @@
                             No Rings Detected
                             {% endif %}
                         </dd>
+#}
                         <dt>Availability</dt>
                         <dd>
                             Present in {{ excipient.catalogs | length }} different ZINC catalogs
@@ -146,10 +152,39 @@
                     {% endif %}
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-5">
                 <div class="pull-right no-thumbnail-caption">
                     {% if excipient.smiles %}
                     {{ render_excipient_tile(excipient, include_image=True, include_name=False, include_reason=False) }}
+                    {% endif %}
+                    {% if excipient.dosages %}
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                            <h3 class="panel-title">Dosages</h3>
+                        </div>
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Route</th>
+                                    <th>Formulation</th>
+                                    <th>Potency</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dosage in excipient.dosages %}
+                                    <tr>
+                                        <td title="Route" class="col-md-1">{{ dosage.route | title }}</td>
+                                        <td title="Formulation">{{ dosage.form | title }}</td>
+                                        <td title="Potency" class="col-md-1">
+                                            {% if dosage.potency_amount and dosage.potency_units %}
+                                            {{ dosage.potency_amount }}{{ dosage.potency_units }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                     {% endif %}
                     <div class="panel panel-default">
                         <div class="panel-heading">

@@ -49,13 +49,21 @@ def test():
 
 
 @manager.command
-def init_db(*args, **kwargs):
-    actions.init_db()
+def init_db():
+    """
+    :return:
+    """
+    return actions.init_db()
 
 
 @manager.option('-y', '--yes-really', help="'yes' for I'm sure I want to clear the database")
-def wipe_all_data(*args, **kwargs):
-    actions.wipe_all_data(*args, **kwargs)
+def wipe_all_data(yes_really=False):
+    """
+    Erase all data in the database
+    :param yes_really: must be 'yes' to confirm
+    :return:
+    """
+    return actions.wipe_all_data(yes_really=yes_really)
 
 
 @manager.option('excipients',
@@ -70,18 +78,54 @@ def wipe_all_data(*args, **kwargs):
                 default=False,
                 help='Ignore existing excipients')
 def load_excipients(kind, excipients=sys.stdin, check=False):
-    actions.init_excipient_data(source=excipients,
-                                kind=kind,
-                                check=check,
-                                logger=current_app.logger)
+    """
+    Expected headers for each kind (in no particular order):
+        unresolved: name
+        molecular: name, smiles, zinc_id, token
+        non-excipient: name, smiles, zinc_id, token, reason
+
+     * zinc_id can be 0 or more space-delimited entries
+     * token can be empty (name will be converted to a token and used)
+     * reason is a free-text explanation of why it should be excluded (usually a single word)
+    :param kind: The excipient models to populate (non-excipient, molecular, unresolved)
+    :param excipients: The source CSV file or stream to read from
+    :param check: Check (and skip) excipients that have already been defined
+    :return:
+    """
+    return actions.init_excipient_data(source=excipients,
+                                       kind=kind,
+                                       check=check,
+                                       logger=current_app.logger)
 
 
 @manager.option('url', nargs='?', default='http://zinc15.docking.org', help="ZINC API Base URL")
+@manager.option('--no-wipe', dest='wipe', action='store_false', default=True,
+                help="Append existing data instead of reloading")
 @manager.option('--verbose', action='store_true', default=False, help="Be noisy")
-def pull_zinc_data(url='http://zinc15.docking.org', verbose=False):
-    actions.pull_zinc_data(zinc_api_base=url,
-                           verbose=verbose,
-                           logger=current_app.logger)
+def pull_zinc_data(url='http://zinc15.docking.org', wipe=True, verbose=False):
+    return actions.pull_zinc_data(zinc_api_base=url,
+                                  verbose=verbose,
+                                  wipe=wipe,
+                                  logger=current_app.logger)
+
+
+@manager.option('excipients', nargs='?', default='-', type=argparse.FileType('r'), help="Raw excipients file to annotate")
+@manager.option('--wipe', action='store_true', default=False, help="Remove all existing annotations")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def annotate_excipients(excipients=sys.stdin, wipe=False, verbose=False):
+    """
+    Parse the original excipients data file to annotate loaded excipients
+    Expected fields: name, route, form, cas, unii, potency_amount, potency_units
+
+    :param excipients: CSV file or stream to read raw excipient data from (to annotate)
+    :param wipe: Will wipe all existing data first (not usually needed)
+    :param verbose: Make lots of noise
+    :return:
+    """
+    return actions.annotate_excipients(source=excipients,
+                                       wipe=wipe,
+                                       verbose=verbose,
+                                       logger=current_app.logger)
 
 
 manager.add_command('server', Server(port=app.config.get('PORT', 8099), host='0.0.0.0'))

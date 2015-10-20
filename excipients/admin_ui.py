@@ -19,7 +19,7 @@ from .models import (
     MolecularExcipientDataOnly,
     NonExcipientDataOnly,
     KINDS_OF_EXCIPIENTS,
-)
+    ExcipientDosage)
 from .helpers import image_url_for
 
 KINDS_OF_EXCIPIENTS_FORM_CHOICES = [(key, key.title()) for key in KINDS_OF_EXCIPIENTS.keys()]
@@ -41,13 +41,13 @@ class AuthenticatedModelView(ModelView):
 def molecule_thumbnail(self, context, model, name):
     return Markup('<img src="{0}">'.format(image_url_for(model)))
 
+
 def zinc_id_array(self, context, model, name):
     zinc_ids = getattr(model, name) or []
     links = ['<a target="_blank" href="http://zinc15.docking.org/substances/ZINC{0:d}/">ZINC{0}</a>'.format(z)
              for z in zinc_ids]
     html = ' '.join(links)
     return Markup(html)
-
 
 
 
@@ -82,6 +82,7 @@ class AllExcipientView(AuthenticatedModelView):
             'form_columns': ('excipient_id', 'reason',)
         }),
         ExcipientSynonym,
+        ExcipientDosage,
     )
 
 
@@ -92,6 +93,7 @@ class SpecificExcipientView(AuthenticatedModelView):
     form_exclude_columns = ()        # Don't show report mappings
     inline_models = [
         ExcipientSynonym,
+        ExcipientDosage,
     ]
 
     def get_query(self):
@@ -121,11 +123,6 @@ class MolecularExcipientView(SpecificExcipientView):
         },
     }
 
-
-
-# class SynonymView(AuthenticatedModelView):
-#     column_list = ('synonym_id', 'excipient_fk', 'kind', 'value')
-#     form_columns = ('excipient', 'kind', 'value')
 
 
 admin.add_view(AllExcipientView(Excipient, db.session,
