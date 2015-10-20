@@ -10,3 +10,7 @@ from . import (
     models,
     views,
 )
+
+__package_name__ = "CERSI-Excipients"
+__version__ = '0.1.0'
+__author__ = 'Teague Sterling'

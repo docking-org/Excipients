@@ -2,7 +2,7 @@ PORT = 8099
 DEBUG = True
 
 # Database Configuration
-SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@localhost/ex2'
+SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi.compbio.ucsf.edu/excipients'
 SQLALCHEMY_ECHO = False
 
 # Administrator Configuration { Username: (PASSWORD_HASH, EMAIL_ADDRESS), }
