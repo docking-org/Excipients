@@ -149,11 +149,12 @@ def image_to_buffer(image, format='PNG'):
     return buf
 
 
-def extract_query_mol(params, formats=SEARCH_INPUT_FORMATS, onerror_fail=True):
+def extract_query_mol(params, formats=SEARCH_INPUT_FORMATS, use_param=None, onerror_fail=True):
     mol, query, error = None, None, None
     for input_format, parser in formats:
+        param = use_param or input_format
         try:
-            query = params[input_format]
+            query = params[param]
             mol = parser(str(query))
             if mol is None:
                 raise ValueError("Failed to parse {}".format(input_format))

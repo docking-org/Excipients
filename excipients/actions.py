@@ -5,6 +5,7 @@ import csv
 import itertools
 import operator
 from decimal import Decimal
+from flask import current_app
 import os
 import logging
 import requests
@@ -273,7 +274,7 @@ def find_similar_in_zinc(smiles,
     params = {
         'ecfp4_fp-tanimoto-{:d}'.format(threshold): smiles,
         'output_fields': ['smiles', 'short_zinc_id', 'preferred_name', 'purchasability', 'features', 'similarity'],
-        'count': count
+        'count': count,
     }
     response = requests.get(url, params=params)
 

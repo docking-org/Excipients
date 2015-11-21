@@ -19,7 +19,7 @@ from .models import (
     NonExcipient,
     func,
     coerse_to_mol,
-)
+    MoleculeMixin)
 from .helpers import (
     annotate_tanimoto_similarity,
     draw_mol,
@@ -36,14 +36,28 @@ def get_excipients(cls, this_request):
     page = int(this_request.args.get('page', 1))
     per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
 
-    excipients = cls.query.filter(cls.only_of_kind).order_by(cls.name)
+    excipients = cls.query.order_by(cls.name)
+    excipients = excipients.filter(cls.only_of_kind)
+
+    extra_context = {}
 
     if 'q' in this_request.args:
         excipients = excipients.filter(cls.name.match(this_request.args['q']))
 
+    if issubclass(cls, MoleculeMixin) and 'structure' in this_request.args:
+        mol, _input, _errors = extract_query_mol(request.args)
+        structure = cls.get_element(mol)
+        extra_context['query_structure'] = structure
+        if this_request.args['structure'] == 'similar':
+            extra_context['query_fingerprint'] = cls.get_fingerprint(structure)
+            fingerprint = cls.get_fingerprint(structure.bind)
+            excipients = excipients.filter(cls.fp.tanimoto_similar(fingerprint))
+        elif this_request.args['structure'] == 'contains':
+            excipients = excipients.filter(cls.structure.match(structure))
+
     excipients = excipients.paginate(page=page, per_page=per_page)
 
-    return excipients
+    return excipients, extra_context
 
 @app.route('/')
 @app.route('/index')
@@ -75,29 +89,35 @@ def excipients_home():
 
 @app.route('/excipients/unresolved/')
 def unresolved_excipients_list():
+    excipients, extra_context = get_excipients(Excipient, request)
     return render_template('excipients/table.html',
                            title='Unresolved Excipients',
-                           excipients=get_excipients(Excipient, request),
+                           excipients=excipients,
                            include_image=False,
-                           include_reason=False)
+                           include_reason=False,
+                           **extra_context)
 
 
 @app.route('/excipients/molecular/')
 def molecular_excipients_list():
+    excipients, extra_context = get_excipients(MolecularExcipient, request)
     return render_template('excipients/tile.html',
                            title='Molecular Excipients',
-                           excipients=get_excipients(MolecularExcipient, request),
+                           excipients=excipients,
                            include_image=True,
-                           include_reason=False)
+                           include_reason=False,
+                           **extra_context)
 
 
 @app.route('/excipients/non-excipient/')
 def non_excipients_list():
+    excipients, extra_context = get_excipients(NonExcipient, request)
     return render_template('excipients/tile.html',
                            title='Non-Excipients',
-                           excipients=get_excipients(NonExcipient, request),
+                           excipients=excipients,
                            include_image=True,
-                           include_reason=True)
+                           include_reason=True,
+                           **extra_context)
 
 
 @app.route('/excipients/<token>/')
@@ -128,6 +148,8 @@ def get_zinc_analogs():
     found = find_similar_in_zinc(smiles,
                                  subset=current_app.config.get('ZINC_SIMILARITY_SUBSET', 'for-sale'),
                                  threshold=current_app.config.get('ZINC_SIMILARITY_THRESHOLD', 70),
-                                 count=current_app.config.get('ZINC_SIMILARITY_LIMIT', 4))
+                                 count=current_app.config.get('ZINC_SIMILARITY_LIMIT', 4),
+                                 zinc_api_base=current_app.config.get('ZINC_SIMILARITY_API_BASE',
+                                                                      'http://zinc15.docking.org'))
 
     return make_response(json.dumps(found), 200, {'mime_type': 'application/json'})

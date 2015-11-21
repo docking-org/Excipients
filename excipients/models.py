@@ -42,7 +42,7 @@ DEFAULT_ZINC_FIELDS = [
     'purchasability', 'reactivity',
     'rings', 'catitems',
     'trials', 'references',
-    'genes'
+    'genes', 'atc_codes'
 ]
 
 DOSAGE_UNITS = [
@@ -71,7 +71,7 @@ SYNONYM_KINDS = [
 ZincSubstanceData = namedtuple('ZincSubstanceData',
                                ('zinc_id', 'smiles', 'purchasability', 'reactivity'))
 ExcipientZincData = namedtuple('ExcipientZincData',
-                               ('substances', 'rings', 'catitems', 'trials', 'references', 'genes'))
+                               ('substances', 'rings', 'catitems', 'trials', 'references', 'genes', 'atc_codes'))
 
 
 
@@ -132,6 +132,8 @@ def ExtensibleTableMixin(object):
 
 class MoleculeMixin(object):
     NAME_ATTRIBUTE = None
+    FINGERPRINT_ATTRIBUTE = 'rdkit_fp'
+
     structure = Column('smiles', Mol, nullable=False)
 
     @staticmethod
@@ -171,6 +173,14 @@ class MoleculeMixin(object):
         if name is None and self.NAME_ATTRIBUTE:
             name = getattr(self, self.NAME_ATTRIBUTE)
         return u"{0}{1}{2}".format(self.smiles, delimiter, name).strip()
+
+    @classmethod
+    def get_fingerprint(cls, obj):
+        return getattr(obj, cls.FINGERPRINT_ATTRIBUTE)
+
+    @classmethod
+    def get_element(cls, obj):
+        return cls.structure.type.bind_expression(obj)
 
     @declared_attr
     def mwt(cls_):
@@ -257,11 +267,11 @@ class MoleculeMixin(object):
     def fp(cls_):
         @hybrid_property
         def fp(self):
-            return self.structure.rdkit_fp
+            return self.get_fingerprint(self.structure)
 
         @hybrid_property
         def fp(cls):
-            return cls.structure.rdkit_fp
+            return cls.get_fingerprint(cls.structure)
 
         return fp
 
@@ -398,6 +408,10 @@ class MolecularExcipient(MoleculeMixin, Excipient):
     @property
     def catitems(self):
         return self.zinc_data.catitems
+
+    @property
+    def atc_codes(self):
+        return self.zinc_data.atc_codes
 
     @property
     def catalogs(self):
