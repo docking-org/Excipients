@@ -2,7 +2,6 @@
 <h2 class="text-center">{{ title }}</h2>
 <nav class="navigation row">
     {{ render_pagination(pagination) }}
-    {{ render_smiles_search(search, label) }}
     {{ render_name_lookup(lookup, label) }}
 </nav>
 {%- endmacro -%}
@@ -11,7 +10,7 @@
 {%- if not page_query_args -%}
 {%- set page_query_args = {} -%}
 {%- endif -%}
-<div class="col-sm-4 text-center">
+<div class="col-sm-8">
   {% if pagination %}
   <ul class="pagination">
     {%  if pagination.has_prev %}
@@ -59,12 +58,12 @@
 {% endmacro %}
 
 {%- macro render_name_lookup(lookup, label='') %}
-<div class="col-sm-3 text-center">
+<div class="col-sm-4 text-center">
   <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
       <div class="form-group">
         <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
           <div class="col-sm-12">
-            <input type="text" class="form-control name-lookup" id="lookup-{{ label }}" name="q" placeholder="Search by Name">
+                <input type="text" class="form-control name-lookup" id="lookup-{{ label }}" name="q" placeholder="Search by Name">
           </div>
       </div>
   </form>

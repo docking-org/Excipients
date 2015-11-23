@@ -1,30 +1,123 @@
-
 {% extends "layout.html" %}
 {% block content %}
-<!-- Main jumbotron for a primary marketing message or call to action -->
-<div class="jumbotron">
+    <!-- Main jumbotron for a primary marketing message or call to action -->
+    <div class="jumbotron">
 
-  <h1>CERSI Excipient Browser</h1>
+        <h1>CERSI Excipient Browser</h1>
 
-  <p>
-      This program lets you browse Excipients
-  </p>
-</div><!-- /.jumbotron -->
+        <div class="row">
+            <div class="col-md-6">
+                <h2 class="hidden-lg hidden-md">Browse</h2>
+                <div class="row">
+                    <div class="col-sm-12">
+                        <h2><i class="fa fa-question"></i> <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a>
+                        </h2>
 
-<div class="body-content">
-  <div class="row">
-    <div class="col-lg-4">
-      <h2><i class="fa fa-barcode"></i> <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a></h2>
-      <p>Browse unresolved or ambiguous excipients.</p>
+                        <p>Browse unresolved or ambiguous excipients.</p>
+                    </div>
+                    <div class="col-sm-12">
+                        <h2><i class="fa fa-th-large"></i> <a href="{{ url_for('.molecular_excipients_list') }}">Molecular</a>
+                        </h2>
+
+                        <p>Browse and explore excipients with identified molecular structure.</p>
+                    </div>
+                    <div class="col-sm-12">
+                        <h2><i class="fa fa-flask"></i> <a href="{{ url_for('.non_excipients_list') }}">Non-Excipients</a>
+                        </h2>
+
+                        <p>Browse compounds that have been labeled as excipients but have an additional
+                            classification.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h2 class="hidden-lg hidden-md">Search</h2>
+                <form action="{{ url_for('.search_excipients') }}" method="GET" class="form-horizontal">
+                    <div class="form-group form-group-lg input-group">
+                        <label for="query" class="sr-only">SMILES</label>
+                        <input class="form-control"
+                               id="query"
+                               placeholder="Excipient Name, SMILES or SMARTS"
+                               name="q">
+                        <div class="input-group-btn">
+                            <button type="submit" class="btn btn-lg btn-primary" name="approach" value="any">Search</button>
+                            <button type="button" class="btn btn-lg btn-default dropdown-toggle"
+                                    data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <span class="sr-only">Specific Search Options</span>
+                                <span class="caret"></span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-right">
+                                <li>
+                                    <button class="btn btn-link" name="approach" value="name">
+                                        Name Only
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="btn btn-link" name="approach" value="similar">
+                                        Tanimoto Similar
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="btn btn-link" name="approach" value="contains">
+                                        Containing
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="btn btn-link" name="approach" value="either">
+                                        Similar or Containing
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div id="jsme" class="jsme"></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div><!-- /.jumbotron -->
+
+    <div class="body-content">
+        <!-- /.row -->
     </div>
-      <div class="col-lg-4">
-      <h2><i class="fa fa-barcode"></i> <a href="{{ url_for('.molecular_excipients_list') }}">Molecular</a></h2>
-      <p>Browse and explore excipients with identified molecular structure.</p>
-    </div>
-    <div class="col-lg-4">
-      <h2><i class="fa fa-th-large"></i> <a href="{{ url_for('.non_excipients_list') }}">Non-Excipients</a></h2>
-      <p>Browse compounds that have been labeled as excipients but have an additional classification.</p>
-   </div>
-  </div><!-- /.row -->
-</div>
+{% endblock %}
+
+{% block js %}
+<script type="text/javascript">
+    (function($) {
+        var convertUrl = "{{ url_for('.convert_to_molfile') }}";
+        var smilesField = $("#query"),
+            extraField = $("#query-extra"),
+            realQuery = $("#query-real-constraint"),
+            exactButton = $("#query-exact"),
+            substructButton = $("#query-substructure"),
+            tanimotoButton = $("#query-tanimoto"),
+            diceButton = $("#query-dice");
+
+        var jsmeField = smilesField.jsmeSmilesFieldEditor("jsme", {
+            'initialStructure': "{{ request.args.get('smiles', '') }}",
+            'convertStructureUrl': convertUrl,
+            'keypressDelay': 450
+        });
+
+        substructButton.click(function(){
+            realQuery.attr('name', 'structure-contains');
+            realQuery.val(jsmeField.getSmiles());
+            return true;
+        });
+
+        tanimotoButton.click(function(){
+            realQuery.attr('name', 'ecfp4_fp-tanimoto');
+            realQuery.val(jsmeField.getSmiles());
+            return true;
+        });
+
+        diceButton.click(function(){
+            realQuery.attr('name', 'ecfp4_fp-dice');
+            realQuery.val(jsmeField.getSmiles());
+            return true;
+        });
+    })(jQuery);
+</script>
 {% endblock %}

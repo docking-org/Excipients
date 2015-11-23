@@ -5,6 +5,7 @@ import contextlib
 from cStringIO import StringIO
 
 from rdkit import Chem as C
+from rdkit.Chem import rdDepictor as Crd
 from rdkit.Chem import inchi as Ci
 from rdkit.Chem import Draw as CD
 
@@ -149,7 +150,11 @@ def image_to_buffer(image, format='PNG'):
     return buf
 
 
-def extract_query_mol(params, formats=SEARCH_INPUT_FORMATS, use_param=None, onerror_fail=True):
+def extract_query_mol(params,
+                      formats=SEARCH_INPUT_FORMATS,
+                      use_param=None,
+                      onerror_fail=True,
+                      embed=None):
     mol, query, error = None, None, None
     for input_format, parser in formats:
         param = use_param or input_format
@@ -171,6 +176,16 @@ def extract_query_mol(params, formats=SEARCH_INPUT_FORMATS, use_param=None, oner
         else:
             error = "Query parameter missing (expected one of: {}"\
                         .format(', '.join(fmt for fmt, _ in SEARCH_INPUT_FORMATS))
+    if mol and embed is not None:
+        if embed.upper() == '2D':
+            try:
+                Crd.Compute2DCoords(mol)
+            except Exception:
+                if onerror_fail:
+                    raise abort(400)
+                else:
+                    error = 'Failed to embed'
+
     return mol, query, error
 
 

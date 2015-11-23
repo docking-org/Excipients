@@ -1,8 +1,12 @@
 PORT = 8099
 DEBUG = True
 
+ASSETS_DEBUG = True  # Don't bundle/minify static assets
+
 # Database Configuration
+SQLALCHEMY_TRACK_MODIFICATIONS = False
 SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients'
+#SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@localhost:7654/excipients'
 SQLALCHEMY_ECHO = False
 
 # Administrator Configuration { Username: (PASSWORD_HASH, EMAIL_ADDRESS), }

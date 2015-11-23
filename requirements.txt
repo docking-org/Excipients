@@ -1,6 +1,6 @@
 wtforms
 sqlalchemy
-rdalchemy
+#rdalchemy
 cssmin
 jsmin
 flask

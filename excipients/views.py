@@ -5,8 +5,11 @@ from flask import(
     json,
     render_template,
     request,
-    current_app, make_response)
+    current_app,
+    make_response,
+)
 from sqlalchemy import or_
+from sqlalchemy.orm import with_polymorphic
 from .core import (
     app,
     db,
@@ -32,28 +35,48 @@ from .helpers import (
 )
 
 
-def get_excipients(cls, this_request):
+def get_excipients(cls, this_request, per_page=None, allowed_subclasses=None):
     page = int(this_request.args.get('page', 1))
-    per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
+    per_page = per_page or current_app.config.get('ITEMS_PER_PAGE', 36)
 
-    excipients = cls.query.order_by(cls.name)
-    excipients = excipients.filter(cls.only_of_kind)
+    allowed_kinds = [cls.only_of_kind]
+    excipients = cls.query
+    if allowed_subclasses is not None:
+        excipients = excipients.with_polymorphic(allowed_subclasses)
+        allowed_kinds += [sub.only_of_kind for sub in allowed_subclasses]
 
+    excipients = excipients.filter(or_(*allowed_kinds))
+    excipients = excipients.order_by(cls.name)
     extra_context = {}
 
-    if 'q' in this_request.args:
-        excipients = excipients.filter(cls.name.match(this_request.args['q']))
+    if issubclass(cls, MoleculeMixin):
+        mol, _input, _errors = extract_query_mol(request.args, use_param='q', onerror_fail=False)
+        if mol is None:
+            approach = 'name'
+        else:
+            approach = this_request.args.get('approach', 'either').lower()
+    else:
+        mol = None
+        approach = 'name'
 
-    if issubclass(cls, MoleculeMixin) and 'structure' in this_request.args:
-        mol, _input, _errors = extract_query_mol(request.args)
-        structure = cls.get_element(mol)
-        extra_context['query_structure'] = structure
-        if this_request.args['structure'] == 'similar':
-            extra_context['query_fingerprint'] = cls.get_fingerprint(structure)
-            fingerprint = cls.get_fingerprint(structure.bind)
-            excipients = excipients.filter(cls.fp.tanimoto_similar(fingerprint))
-        elif this_request.args['structure'] == 'contains':
-            excipients = excipients.filter(cls.structure.match(structure))
+    if mol is not None and approach != 'name':
+        if mol is not None:
+            structure = cls.get_element(mol)
+            extra_context['query_structure'] = structure
+
+            structure_constraints = []
+            if approach in ('similar', 'any', 'either'):
+                extra_context['query_fingerprint'] = cls.get_fingerprint(structure)
+                fingerprint = cls.get_fingerprint(structure.bind)
+                structure_constraints.append(cls.fp.tanimoto_similar(fingerprint))
+            if approach in ('contains', 'any', 'either'):
+                structure_constraints.append(cls.structure.match(structure))
+
+            if structure_constraints:
+                excipients = excipients.filter(or_(*structure_constraints))
+
+    if 'q' in this_request.args and approach in ('name', 'any'):
+        excipients = excipients.filter(cls.name.match(this_request.args['q']))
 
     excipients = excipients.paginate(page=page, per_page=per_page)
 
@@ -77,20 +100,10 @@ def draw():
 ######################################################################################################################
 
 
-@app.route('/excipients/')
-def excipients_home():
-    counts = dict([
-        (kind, db.session.query(Excipient).filter(Excipient.kind == kind).count())
-        for kind in KINDS_OF_EXCIPIENTS.keys()
-    ])
-    return render_template('excipients/home.html',
-                           counts=counts)
-
-
 @app.route('/excipients/unresolved/')
 def unresolved_excipients_list():
     excipients, extra_context = get_excipients(Excipient, request)
-    return render_template('excipients/table.html',
+    return render_template('excipients/tile.html',
                            title='Unresolved Excipients',
                            excipients=excipients,
                            include_image=False,
@@ -117,6 +130,30 @@ def non_excipients_list():
                            excipients=excipients,
                            include_image=True,
                            include_reason=True,
+                           **extra_context)
+
+
+@app.route('/excipients/')
+def search_excipients():
+    try:
+        attempt, _input, _errors = extract_query_mol(request.args, use_param='q', onerror_fail=False)
+    except ValueError:
+        attempt = None
+
+    if attempt is not None:
+        kind = MolecularExcipient
+        also_search = [NonExcipient]
+    else:
+        kind = Excipient
+        also_search = [MolecularExcipient, NonExcipient]
+
+    excipients, extra_context = get_excipients(kind, request, allowed_subclasses=also_search)
+
+    return render_template('excipients/tile.html',
+                           title='Search All Molecular Excipients',
+                           excipients=excipients,
+                           include_image=True,
+                           include_reason=False,
                            **extra_context)
 
 
@@ -153,3 +190,19 @@ def get_zinc_analogs():
                                                                       'http://zinc15.docking.org'))
 
     return make_response(json.dumps(found), 200, {'mime_type': 'application/json'})
+
+@app.route('/proxy/convert.mol')
+def convert_to_molfile():
+    mol, _input, _errors = extract_query_mol(request.args,
+                                             use_param='from',
+                                             embed=request.args.get('coords'))
+    structure = MolecularExcipient.get_element(mol)
+
+    if request.args.get('to', '').lower() == 'sdf':
+        molfile = structure.as_sdf
+        return make_response(molfile, 200, {'mime_type': 'chemical/x-mdl-molfile'})
+    else:
+        return make_response('', 204)
+
+
+

@@ -1,19 +1,27 @@
 {%- macro render_excipient_tile(excipient, include_image=False, include_reason=False, include_name=True) -%}
 <div class="excipient molecule thumbnail">
     <a href="{{ url_for('.excipient_detail', token=excipient.token) }}">
-        {% if include_image and excipient.smiles %}
-        <img src="{{ url_for('.draw', smiles=excipient.smiles, variant='large') }}"
-             alt="{{ excipient.smiles }}">
+        {% if include_image %}
+            {% if excipient.smiles %}
+            <img src="{{ url_for('.draw', smiles=excipient.smiles, variant='large') }}"
+                 alt="{{ excipient.name }}">
+            {% else %}
+            <img src="{{ url_for('static', filename='blank.png') }}">
+            {% endif %}
         {% endif %}
         {% if include_name %}
-        <span class="caption name">
+        <span class="caption name" title="{{ excipient.name }}">
             {{ caller and caller(excipient) or excipient.name }}
         </span>
         {% endif %}
-        {% if include_reason and excipient.reason %}
-        <span class="caption reason">
-            {{ excipient.reason }}
-        </span>
+        {% if include_reason %}
+            {% if excipient.reason %}
+            <span class="caption reason">
+                {{ excipient.reason }}
+            </span>
+            {% else %}
+                <span class="caption reason">&nbsp;</span>
+            {% endif %}
         {% endif %}
     </a>
 </div>
