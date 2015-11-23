@@ -46,7 +46,6 @@ def get_excipients(cls, this_request, per_page=None, allowed_subclasses=None):
         allowed_kinds += [sub.only_of_kind for sub in allowed_subclasses]
 
     excipients = excipients.filter(or_(*allowed_kinds))
-    excipients = excipients.order_by(cls.name)
     extra_context = {}
 
     if issubclass(cls, MoleculeMixin):
@@ -59,6 +58,7 @@ def get_excipients(cls, this_request, per_page=None, allowed_subclasses=None):
         mol = None
         approach = 'name'
 
+    sorting = cls.name
     if mol is not None and approach != 'name':
         if mol is not None:
             structure = cls.get_element(mol)
@@ -69,6 +69,7 @@ def get_excipients(cls, this_request, per_page=None, allowed_subclasses=None):
                 extra_context['query_fingerprint'] = cls.get_fingerprint(structure)
                 fingerprint = cls.get_fingerprint(structure.bind)
                 structure_constraints.append(cls.fp.tanimoto_similar(fingerprint))
+                sorting = cls.fp.tanimoto_nearest_neighbors(fingerprint)
             if approach in ('contains', 'any', 'either'):
                 structure_constraints.append(cls.structure.match(structure))
 
@@ -78,6 +79,7 @@ def get_excipients(cls, this_request, per_page=None, allowed_subclasses=None):
     elif 'q' in this_request.args and approach in ('name', 'any'):
         excipients = excipients.filter(cls.name.match(this_request.args['q']))
 
+    excipients = excipients.order_by(sorting)
     excipients = excipients.paginate(page=page, per_page=per_page)
 
     return excipients, extra_context
@@ -103,33 +105,45 @@ def draw():
 @app.route('/excipients/unresolved/')
 def unresolved_excipients_list():
     excipients, extra_context = get_excipients(Excipient, request)
+    page_query_args = request.args.copy()
+    if 'page' in page_query_args:
+        del page_query_args['page']
     return render_template('excipients/table.html',
                            title='Unresolved Excipients',
                            excipients=excipients,
                            include_image=False,
                            include_reason=False,
+                           page_query_args=page_query_args,
                            **extra_context)
 
 
 @app.route('/excipients/molecular/')
 def molecular_excipients_list():
     excipients, extra_context = get_excipients(MolecularExcipient, request)
+    page_query_args = request.args.copy()
+    if 'page' in page_query_args:
+        del page_query_args['page']
     return render_template('excipients/tile.html',
                            title='Molecular Excipients',
                            excipients=excipients,
                            include_image=True,
                            include_reason=False,
+                           page_query_args=page_query_args,
                            **extra_context)
 
 
 @app.route('/excipients/non-excipient/')
 def non_excipients_list():
     excipients, extra_context = get_excipients(NonExcipient, request)
+    page_query_args = request.args.copy()
+    if 'page' in page_query_args:
+        del page_query_args['page']
     return render_template('excipients/tile.html',
                            title='Non-Excipients',
                            excipients=excipients,
                            include_image=True,
                            include_reason=True,
+                           page_query_args=page_query_args,
                            **extra_context)
 
 
@@ -148,12 +162,16 @@ def search_excipients():
         also_search = [MolecularExcipient, NonExcipient]
 
     excipients, extra_context = get_excipients(kind, request, allowed_subclasses=also_search)
+    page_query_args = request.args.copy()
+    if 'page' in page_query_args:
+        del page_query_args['page']
 
     return render_template('excipients/tile.html',
                            title='Search All Molecular Excipients',
                            excipients=excipients,
                            include_image=True,
-                           include_reason=False,
+                           include_reason=True,
+                           page_query_args=page_query_args,
                            **extra_context)
 
 

@@ -7,9 +7,6 @@
 {%- endmacro -%}
 
 {%- macro render_pagination(pagination) %}
-{%- if not page_query_args -%}
-{%- set page_query_args = {} -%}
-{%- endif -%}
 <div class="col-sm-8">
   {% if pagination %}
   <ul class="pagination">

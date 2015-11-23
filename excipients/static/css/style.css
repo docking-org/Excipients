@@ -85,8 +85,11 @@ footer ul li {
 }
 
 footer .company {
-  float: left;
   margin-left: 25px;
+}
+
+footer ul.company li {
+    float: none;
 }
 
 footer .footer-nav {
