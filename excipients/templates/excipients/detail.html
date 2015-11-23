@@ -65,9 +65,9 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     </dl>
                 </div>
                 {% else %}
-                    <div>
+                    <div class="clearfix">
+                        <a href="#comments" class="btn btn-default pull-right">Suggest One</a>
                         No specific molecular structure known for this excipient.
-                        <a href="#" class="btn btn-default">Suggest One</a>
                     </div>
                 {% endif %}
 

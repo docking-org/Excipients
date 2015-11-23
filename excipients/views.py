@@ -75,7 +75,7 @@ def get_excipients(cls, this_request, per_page=None, allowed_subclasses=None):
             if structure_constraints:
                 excipients = excipients.filter(or_(*structure_constraints))
 
-    if 'q' in this_request.args and approach in ('name', 'any'):
+    elif 'q' in this_request.args and approach in ('name', 'any'):
         excipients = excipients.filter(cls.name.match(this_request.args['q']))
 
     excipients = excipients.paginate(page=page, per_page=per_page)
@@ -103,7 +103,7 @@ def draw():
 @app.route('/excipients/unresolved/')
 def unresolved_excipients_list():
     excipients, extra_context = get_excipients(Excipient, request)
-    return render_template('excipients/tile.html',
+    return render_template('excipients/table.html',
                            title='Unresolved Excipients',
                            excipients=excipients,
                            include_image=False,

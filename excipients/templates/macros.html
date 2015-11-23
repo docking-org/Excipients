@@ -63,7 +63,7 @@
       <div class="form-group">
         <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
           <div class="col-sm-12">
-                <input type="text" class="form-control name-lookup" id="lookup-{{ label }}" name="q" placeholder="Search by Name">
+              <input type="text" class="form-control name-lookup" id="lookup-{{ label }}" name="q" placeholder="Search by Name">
           </div>
       </div>
   </form>
@@ -88,7 +88,7 @@
 
 
 {% macro render_disqus() %}
-<div class="panel panel-default">
+<div class="panel panel-default" id="comments">
     <div class="panel-heading">
         <h3 class="panel-title">Comments</h3>
     </div>
