@@ -3,6 +3,7 @@ from collections import (
     namedtuple,
     OrderedDict,
 )
+import os
 import itertools
 import operator
 import datetime as dt
@@ -36,7 +37,7 @@ from werkzeug.utils import cached_property
 
 from . import db
 
-DEFAULT_ZINC_SUBSTANCE_URL = 'http://zinc15.docking.org/substances/all.json'
+DEFAULT_ZINC_SUBSTANCE_PATH = '/substances/all.json'
 DEFAULT_ZINC_FIELDS = [
     'sub_id',  # Removed at loading
     'zinc_id', 'smiles',
@@ -569,8 +570,13 @@ def coerse_to_mol(data, template=MoleculeMixin.structure):
 
 
 def load_substance_data_from_zinc(zinc_ids,
-                                  zinc_url=DEFAULT_ZINC_SUBSTANCE_URL,
+                                  zinc_api_base=None,
+                                  zinc_path=DEFAULT_ZINC_SUBSTANCE_PATH,
                                   zinc_fields=DEFAULT_ZINC_FIELDS):
+    zinc_api_base = zinc_api_base or current_app.config.get('ZINC_SIMILARITY_API_BASE', 'http://zinc15.docking.org')
+    zinc_url = os.path.join(zinc_api_base, zinc_path)
+    print(zinc_url)
+
     zinc_response = requests.get(zinc_url, params={
         'output_fields': zinc_fields,
         'zinc_id-in': zinc_ids
