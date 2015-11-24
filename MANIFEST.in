@@ -1,0 +1,3 @@
+recursive-include excipients/static *
+recursive-include excipients/templates *
+recursive-include requirements.txt
