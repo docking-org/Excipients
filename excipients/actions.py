@@ -96,10 +96,11 @@ def init_excipient_data(source, kind, check=False, logger=logging):
     db.session.commit()
 
 
-def pull_zinc_data(zinc_api_base='http://zinc15.docking.org',
+def pull_zinc_data(zinc_api_base=None,
                    ids_file=None,
                    wipe=True,
                    verbose=False, logger=logging):
+    zinc_api_base = zinc_api_base or current_app.config.get('ZINC_SIMILARITY_API_BASE', 'http://zinc15.docking.org')
     if verbose:
         if logger is logging:
             logging.basicConfig(level=logging.DEBUG)
@@ -263,13 +264,14 @@ def find_similar_in_zinc(smiles,
                          subset='for-sale',
                          threshold=70,
                          count=6,
-                         zinc_api_base='http://zinc15.docking.org'):
+                         zinc_api_base=None):
     if isinstance(subset, (tuple, list)):
         subset = '+'.join(subset)
 
     if count is None:
         count = 'all'
 
+    zinc_api_base = zinc_api_base or current_app.config.get('ZINC_SIMILARITY_API_BASE', 'http://zinc15.docking.org')
     url = '{}/substances/subsets/{}.json'.format(zinc_api_base, subset)
     params = {
         'ecfp4_fp-tanimoto-{:d}'.format(threshold): smiles,

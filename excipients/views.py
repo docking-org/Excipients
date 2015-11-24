@@ -184,6 +184,9 @@ def excipient_detail(token):
                            excipient=excipient)
 
 
+# TODO: The meat of these should be moved to actions
+
+
 @app.route('/proxy/zinc-analogs.json')
 def get_zinc_analogs():
     name = request.args.get('for', None)
