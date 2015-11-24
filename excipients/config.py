@@ -6,7 +6,6 @@ ASSETS_DEBUG = True  # Don't bundle/minify static assets
 # Database Configuration
 SQLALCHEMY_TRACK_MODIFICATIONS = False
 SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients'
-#SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@localhost:7654/excipients'
 SQLALCHEMY_ECHO = False
 
 # Administrator Configuration { Username: (PASSWORD_HASH, EMAIL_ADDRESS), }
@@ -23,7 +22,7 @@ MOLECULES_DISPLAY_IMAGE_SIZE = (300,300)
 MOLECULES_DISPLAY_PER_PAGE = 36
 MOLECULE_SEARCH_RESULT_LIMIT = None
 
-ZINC_SIMILARITY_API_BASE = 'http://zinc15'
+ZINC_SIMILARITY_API_BASE = 'http://zinc15.docking.org/'
 ZINC_SIMILARITY_SUBSET = 'for-sale'
 ZINC_SIMILARITY_THRESHOLD = 70
 ZINC_SIMILARITY_LIMIT = 4
