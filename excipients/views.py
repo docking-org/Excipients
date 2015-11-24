@@ -14,7 +14,7 @@ from .core import (
     app,
     db,
 )
-from excipients.actions import find_similar_in_zinc
+from .actions import find_similar_in_zinc
 from .models import (
     KINDS_OF_EXCIPIENTS,
     Excipient,
@@ -208,6 +208,7 @@ def get_zinc_analogs():
                                                                       'http://zinc15.docking.org'))
 
     return make_response(json.dumps(found), 200, {'mime_type': 'application/json'})
+
 
 @app.route('/proxy/convert.mol')
 def convert_to_molfile():

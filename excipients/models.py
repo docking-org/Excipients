@@ -31,9 +31,10 @@ from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.ext.declarative import declared_attr
 from sqlalchemy.ext.hybrid import hybrid_property
 from rdalchemy import Mol
-from . import db
 from sqlalchemy.orm import foreign
 from werkzeug.utils import cached_property
+
+from . import db
 
 DEFAULT_ZINC_SUBSTANCE_URL = 'http://zinc15.docking.org/substances/all.json'
 DEFAULT_ZINC_FIELDS = [

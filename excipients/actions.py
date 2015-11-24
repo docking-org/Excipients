@@ -12,7 +12,7 @@ import requests
 import time
 
 from .core import db
-from excipients.models import (
+from .models import (
     KINDS_OF_EXCIPIENTS,
     Excipient,
     MolecularExcipient,
