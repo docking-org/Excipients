@@ -195,7 +195,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
             <div class="col-md-5">
                 <div class="pull-right no-thumbnail-caption">
                     {% if excipient.smiles %}
-                    {{ render_excipient_tile(excipient, include_image=True, include_name=False, include_reason=False) }}
+                    {{ render_excipient_tile(excipient, include_structure=True, include_name=False, include_reason=False) }}
                     {% endif %}
                     {% if excipient.dosages %}
                     <div class="panel panel-default">
