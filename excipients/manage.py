@@ -5,6 +5,8 @@ from __future__ import print_function
 import argparse
 
 import sys
+
+import itertools
 from flask import current_app
 from flask.ext.script import (
     Manager,
@@ -19,7 +21,7 @@ from excipients import (
     db,
     models,
 )
-from excipients.models import KINDS_OF_EXCIPIENTS
+from excipients.models import KINDS_OF_EXCIPIENTS, Excipient, MolecularExcipient, NonExcipient
 
 manager = Manager(app)
 TEST_CMD = "py.test tests"
@@ -122,6 +124,25 @@ def annotate_excipients(excipients=sys.stdin, wipe=False, verbose=False):
                                        wipe=wipe,
                                        verbose=verbose,
                                        logger=current_app.logger)
+
+
+@manager.option('-o', '--output', type=argparse.FileType('w'), help="Output destination [default: stdout]")
+def wipe_all_data(output=sys.stdout):
+    """
+    Dump excipients to TSV file (note: this does NOT save all data in the database)
+    :param output: File objec to write excipients to
+    :return:
+    """
+    excipients = db.session.query(Excipient)\
+                        .with_polymorphic([Excipient, MolecularExcipient, NonExcipient])\
+                        .yield_per(100)
+    records = actions.write_excipients_to_records(excipients)
+    first = next(records, None)
+
+    if first:
+        print('\t'.join(first.keys()), file=output)
+        for record in itertools.chain([first], records):
+            print('\t'.join(record.values()), file=output)
 
 
 manager.add_command('server', Server(port=app.config.get('PORT', 8099), host='0.0.0.0'))

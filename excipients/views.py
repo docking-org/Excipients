@@ -10,31 +10,26 @@ from flask import(
     make_response,
 )
 from sqlalchemy import or_
-from sqlalchemy.orm import with_polymorphic
 from .core import (
     app,
     db,
     excel,
 )
-from .actions import find_similar_in_zinc
+
 from .models import (
-    KINDS_OF_EXCIPIENTS,
     Excipient,
     MolecularExcipient,
     NonExcipient,
     ExcipientDosage,
-    func,
-    coerse_to_mol,
-    MoleculeMixin)
+    MoleculeMixin,
+)
+from .actions import (
+    find_similar_in_zinc,
+    write_excipients_to_records,
+)
 from .helpers import (
-    annotate_tanimoto_similarity,
     draw_mol,
-    represent_mol,
     extract_query_mol,
-    get_molecules_for_view,
-    get_similarity_parameters,
-    get_similar_molecules,
-    run_similar_molecules_query,
 )
 
 
@@ -102,44 +97,6 @@ def get_excipients(cls, this_request,
     return excipients, extra_context
 
 
-def expand_excipients(excipients):
-    # smiles, name, route, form, cas, unii, potency_amount, potency_unit
-    for excipient in excipients:
-        name = excipient.name
-        smiles  = getattr(excipient, 'smiles', '')
-        zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
-
-        cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
-        unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
-
-        dosages = excipient.dosages
-        if dosages:
-            for dosage in excipient.dosages:
-                yield OrderedDict([
-                    ('smiles', smiles),
-                    ('name', name),
-                    ('cas', cas),
-                    ('unii', unii),
-                    ('zinc', zinc),
-                    ('route', dosage.route),
-                    ('form', dosage.form),
-                    ('potency_amount', dosage.potency_amount),
-                    ('potency_units', dosage.potency_units)
-                ])
-        else:
-            yield OrderedDict([
-                ('smiles', smiles),
-                ('name', name),
-                ('cas', cas),
-                ('unii', unii),
-                ('zinc', zinc),
-                ('route', ''),
-                ('form', ''),
-                ('potency_amount', ''),
-                ('potency_units', '')
-            ])
-
-
 def show_excipients(template, excipients, **kwargs):
 
     if 'download' not in request.args:
@@ -148,7 +105,7 @@ def show_excipients(template, excipients, **kwargs):
             del kwargs['page_query_args']['page']
         return render_template(template, excipients=excipients, **kwargs)
     elif request.args['download'] in ('xls', 'xlsx', 'csv', 'tsv', 'ods'):
-        records = list(expand_excipients(excipients))  # This is stupid
+        records = list(write_excipients_to_records(excipients))  # This is stupid
         response = excel.make_response_from_records(records, request.args['download'])
         response.headers['Content-Disposition']  = 'attachment; filename=excipients.{}'.format(request.args['download'])
         return response

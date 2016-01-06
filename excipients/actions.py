@@ -1,5 +1,5 @@
 from __future__ import absolute_import, print_function
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 
 import csv
 import itertools
@@ -298,3 +298,45 @@ def _grouper(iterable, n, fillvalue=None):
     # grouper('ABCDEFG', 3, 'x') --> ABC DEF Gxx
     args = [iter(iterable)] * n
     return itertools.izip_longest(fillvalue=fillvalue, *args)
+
+
+def write_excipients_to_records(excipients):
+    # smiles, name, route, form, cas, unii, potency_amount, potency_unit
+    for excipient in excipients:
+        name = excipient.name
+        status = 'deprecated' if excipient.deprecated else 'current'
+
+        smiles  = getattr(excipient, 'smiles', '')
+        zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
+
+        cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
+        unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
+
+        dosages = excipient.dosages
+        if dosages:
+            for dosage in excipient.dosages:
+                yield OrderedDict([
+                    ('smiles', smiles),
+                    ('name', name),
+                    ('cas', cas),
+                    ('unii', unii),
+                    ('zinc', zinc),
+                    ('route', dosage.route),
+                    ('form', dosage.form),
+                    ('potency_amount', dosage.potency_amount),
+                    ('potency_units', dosage.potency_units),
+                    ('status', status),
+                ])
+        else:
+            yield OrderedDict([
+                ('smiles', smiles),
+                ('name', name),
+                ('cas', cas),
+                ('unii', unii),
+                ('zinc', zinc),
+                ('route', ''),
+                ('form', ''),
+                ('potency_amount', ''),
+                ('potency_units', ''),
+                ('status', status),
+            ])
