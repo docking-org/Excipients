@@ -49,6 +49,11 @@
         <li class="disabled">
             <span>{{ pagination.total }} Total</span>
         </li>
+        <li>
+            <a href="{{ url_for(request.endpoint, download='tsv', **page_query_args) }}" title="Download All">
+                <i class="glyphicon glyphicon-download-alt"><span class="sr-only">Download</span></i>
+            </a>
+        </li>
     </ul>
   {% endif %}
 </div>
@@ -56,14 +61,35 @@
 
 {%- macro render_name_lookup(lookup, label='') %}
 <div class="col-sm-4 text-center">
-  <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
-      <div class="form-group">
-        <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
-          <div class="col-sm-12">
-              <input type="text" class="form-control name-lookup" id="lookup-{{ label }}" name="q" placeholder="Search by Name">
-          </div>
-      </div>
-  </form>
+    <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
+        <div class="form-group">
+            <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
+            <div class="col-sm-12">
+                <div class="input-group input-group-full">
+                    <div class="input-group-btn">
+                        <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
+                                aria-haspopup="true" aria-expanded="false">
+                            <strong>Route</strong>:
+                            {{ (request.args.get('route', '').split('|')[0] or 'any') | title }}
+                            <span class="caret"></span>
+                        </button>
+                        <ul class="dropdown-menu left">
+                            <li><a href="{{ url_for(request.endpoint, **request.view_args) }}">Any</a></li>
+                            <li role="separator" class="divider"></li>
+                            <li><a href="{{ url_for(request.endpoint, route='oral', **request.view_args) }}">Oral</a></li>
+                            <li><a href="{{ url_for(request.endpoint, route='intravenous|iv', **request.view_args) }}">Intravenous</a></li>
+                            <li><a href="{{ url_for(request.endpoint, route='topical', **request.view_args) }}">Topical</a></li>
+
+                        </ul>
+                    </div>
+                    <input type="text" class="form-control name-lookup"
+                           id="lookup-{{ label }}" name="q"
+                           placeholder="Search">
+                </div>
+
+            </div>
+        </div>
+    </form>
 </div>
 {% endmacro %}
 

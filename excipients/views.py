@@ -1,3 +1,4 @@
+from collections import OrderedDict
 
 from rdalchemy.rdalchemy import tanimoto_threshold
 from flask import(
@@ -13,6 +14,7 @@ from sqlalchemy.orm import with_polymorphic
 from .core import (
     app,
     db,
+    excel,
 )
 from .actions import find_similar_in_zinc
 from .models import (
@@ -20,6 +22,7 @@ from .models import (
     Excipient,
     MolecularExcipient,
     NonExcipient,
+    ExcipientDosage,
     func,
     coerse_to_mol,
     MoleculeMixin)
@@ -35,9 +38,14 @@ from .helpers import (
 )
 
 
-def get_excipients(cls, this_request, per_page=None, allowed_subclasses=None):
+def get_excipients(cls, this_request,
+                   constraints=None,
+                   per_page=None,
+                   allowed_subclasses=None,
+                   deprecated=False):
     page = int(this_request.args.get('page', 1))
     per_page = per_page or current_app.config.get('ITEMS_PER_PAGE', 36)
+    constraints = constraints or []
 
     allowed_kinds = [cls.only_of_kind]
     excipients = cls.query
@@ -45,7 +53,10 @@ def get_excipients(cls, this_request, per_page=None, allowed_subclasses=None):
         excipients = excipients.with_polymorphic(allowed_subclasses)
         allowed_kinds += [sub.only_of_kind for sub in allowed_subclasses]
 
-    excipients = excipients.filter(or_(*allowed_kinds))
+    if excipients is not None:
+        constraints.append(Excipient.deprecated == deprecated)
+
+    constraints.append(or_(*allowed_kinds))
     extra_context = {}
 
     if issubclass(cls, MoleculeMixin):
@@ -74,15 +85,76 @@ def get_excipients(cls, this_request, per_page=None, allowed_subclasses=None):
                 structure_constraints.append(cls.structure.match(structure))
 
             if structure_constraints:
-                excipients = excipients.filter(or_(*structure_constraints))
+                constraints.append(or_(*structure_constraints))
 
     elif 'q' in this_request.args and approach in ('name', 'any'):
-        excipients = excipients.filter(cls.name.match(this_request.args['q']))
+        constraints.append(cls.name.match(this_request.args['q']))
 
+    if 'route' in this_request.args:
+        constraints.append(cls.dosages.any(ExcipientDosage.route.match(this_request.args['route'])))
+
+    excipients = excipients.filter(*constraints)
     excipients = excipients.order_by(sorting)
-    excipients = excipients.paginate(page=page, per_page=per_page)
+
+    if not this_request.args.get('download'):
+        excipients = excipients.paginate(page=page, per_page=per_page)
 
     return excipients, extra_context
+
+
+def expand_excipients(excipients):
+    # smiles, name, route, form, cas, unii, potency_amount, potency_unit
+    for excipient in excipients:
+        name = excipient.name
+        smiles  = getattr(excipient, 'smiles', '')
+        zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
+
+        cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
+        unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
+
+        dosages = excipient.dosages
+        if dosages:
+            for dosage in excipient.dosages:
+                yield OrderedDict([
+                    ('smiles', smiles),
+                    ('name', name),
+                    ('cas', cas),
+                    ('unii', unii),
+                    ('zinc', zinc),
+                    ('route', dosage.route),
+                    ('form', dosage.form),
+                    ('potency_amount', dosage.potency_amount),
+                    ('potency_units', dosage.potency_units)
+                ])
+        else:
+            yield OrderedDict([
+                ('smiles', smiles),
+                ('name', name),
+                ('cas', cas),
+                ('unii', unii),
+                ('zinc', zinc),
+                ('route', ''),
+                ('form', ''),
+                ('potency_amount', ''),
+                ('potency_units', '')
+            ])
+
+
+def show_excipients(template, excipients, **kwargs):
+
+    if 'download' not in request.args:
+        kwargs.setdefault('page_query_args', request.args.copy())
+        if 'page' in kwargs['page_query_args']:
+            del kwargs['page_query_args']['page']
+        return render_template(template, excipients=excipients, **kwargs)
+    elif request.args['download'] in ('xls', 'xlsx', 'csv', 'tsv', 'ods'):
+        records = list(expand_excipients(excipients))  # This is stupid
+        response = excel.make_response_from_records(records, request.args['download'])
+        response.headers['Content-Disposition']  = 'attachment; filename=excipients.{}'.format(request.args['download'])
+        return response
+    else:
+        pass
+
 
 @app.route('/')
 @app.route('/index')
@@ -105,45 +177,33 @@ def draw():
 @app.route('/excipients/unresolved/')
 def unresolved_excipients_list():
     excipients, extra_context = get_excipients(Excipient, request)
-    page_query_args = request.args.copy()
-    if 'page' in page_query_args:
-        del page_query_args['page']
-    return render_template('excipients/table.html',
-                           title='Unresolved Excipients',
+    return show_excipients('excipients/table.html',
                            excipients=excipients,
-                           include_image=False,
+                           title='Unresolved Excipients',
+                           include_structure=False,
                            include_reason=False,
-                           page_query_args=page_query_args,
                            **extra_context)
 
 
 @app.route('/excipients/molecular/')
 def molecular_excipients_list():
     excipients, extra_context = get_excipients(MolecularExcipient, request)
-    page_query_args = request.args.copy()
-    if 'page' in page_query_args:
-        del page_query_args['page']
-    return render_template('excipients/tile.html',
-                           title='Molecular Excipients',
+    return show_excipients('excipients/tile.html',
                            excipients=excipients,
-                           include_image=True,
+                           title='Molecular Excipients',
+                           include_structure=True,
                            include_reason=False,
-                           page_query_args=page_query_args,
                            **extra_context)
 
 
 @app.route('/excipients/non-excipient/')
 def non_excipients_list():
     excipients, extra_context = get_excipients(NonExcipient, request)
-    page_query_args = request.args.copy()
-    if 'page' in page_query_args:
-        del page_query_args['page']
-    return render_template('excipients/tile.html',
-                           title='Non-Excipients',
+    return show_excipients('excipients/tile.html',
                            excipients=excipients,
-                           include_image=True,
+                           title='Non-Excipients',
+                           include_structure=True,
                            include_reason=True,
-                           page_query_args=page_query_args,
                            **extra_context)
 
 
@@ -162,17 +222,27 @@ def search_excipients():
         also_search = [MolecularExcipient, NonExcipient]
 
     excipients, extra_context = get_excipients(kind, request, allowed_subclasses=also_search)
-    page_query_args = request.args.copy()
-    if 'page' in page_query_args:
-        del page_query_args['page']
 
-    return render_template('excipients/tile.html',
-                           title='Search All Molecular Excipients',
+    return show_excipients('excipients/tile.html',
                            excipients=excipients,
-                           include_image=True,
+                           title='Search All Molecular Excipients',
+                           include_structure=True,
                            include_reason=True,
-                           page_query_args=page_query_args,
                            **extra_context)
+
+
+@app.route('/excipients/deprecated/')
+def deprecated_excipients_list():
+    excipients, extra_context = get_excipients(Excipient, request,
+                                               allowed_subclasses=[MolecularExcipient, NonExcipient],
+                                               deprecated=True)
+    return show_excipients('excipients/tile.html',
+                           title='Old and Obsolete Excipients',
+                           excipients=excipients,
+                           include_structure=True,
+                           include_reason=True,
+                           **extra_context)
+
 
 
 @app.route('/excipients/<token>/')

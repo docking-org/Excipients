@@ -1,9 +1,12 @@
 from __future__ import absolute_import
 
+from flask import flash
+
 from flask_admin.babel import lazy_gettext
+from flask.ext.admin import actions
 from flask.ext.admin.contrib.sqla import ModelView
 from flask.ext import login
-from flask.ext.admin.contrib.sqla.filters import FilterEqual
+from flask.ext.admin.contrib.sqla import filters as sqla_filter
 from jinja2 import Markup
 from sqlalchemy import func, literal_column
 from wtforms import fields, ValidationError
@@ -24,12 +27,11 @@ from .helpers import image_url_for
 
 KINDS_OF_EXCIPIENTS_FORM_CHOICES = [(key, key.title()) for key in KINDS_OF_EXCIPIENTS.keys()]
 
-class KindFilterEqual(FilterEqual):
+class KindFilterEqual(sqla_filter.FilterEqual):
     def __init__(self, column, name, options=None, data_type=None):
-        super(FilterEqual, self).__init__(column,
-                                          name,
-                                          options=KINDS_OF_EXCIPIENTS_FORM_CHOICES,
-                                          data_type=data_type)
+        super(KindFilterEqual, self).__init__(column, name,
+                                              options=KINDS_OF_EXCIPIENTS_FORM_CHOICES,
+                                              data_type=data_type)
 
 # Require administrator access to admin forms (trivial but important)
 class AuthenticatedModelView(ModelView):
@@ -50,14 +52,34 @@ def zinc_id_array(self, context, model, name):
     return Markup(html)
 
 
+class BaseExcipientViewMixin(object):
+    FILTER_BY_KIND = KindFilterEqual(Excipient.kind, 'Kind')
+    FILTER_BY_DEPRECATED = sqla_filter.BooleanEqualFilter(Excipient.deprecated, 'Deprecated')
 
-class AllExcipientView(AuthenticatedModelView):
-    column_list = ('excipient_id', 'kind', 'name', 'added')
-    form_columns = ('name', 'token', 'kind', 'added', 'synonym_entries')
+    @actions.action('deprecate', 'Deprecate', 'Are you sure you want to deprecate the selected excipients?')
+    def action_deprecate(self, deprecation_candidates):
+        try:
+            query = db.session.query(Excipient)
+            query = query.filter(Excipient.excipient_id.in_(deprecation_candidates))
+            updated = query.update({Excipient.deprecated: True},
+                                   synchronize_session=False)
+            db.session.commit()
+
+            flash('Marked {:d} excipients as deprecated'.format(updated))
+        except Exception as error:
+            db.session.rollback()
+            if not self.handle_view_error(error):
+                raise
+
+
+class AllExcipientView(BaseExcipientViewMixin, AuthenticatedModelView):
+    column_list = ('excipient_id', 'kind', 'name', 'deprecated', 'added')
+    form_columns = ('name', 'token', 'kind', 'added', 'deprecated', 'synonym_entries')
     form_exclude_columns = ()  # Don't show report mappings
 
-    column_searchable_list = ('kind', 'name')
-    column_filters = (KindFilterEqual(Excipient.kind, 'Kind'),)
+    column_searchable_list = ('kind', 'name', 'deprecated')
+    column_filters = (BaseExcipientViewMixin.FILTER_BY_KIND,
+                      BaseExcipientViewMixin.FILTER_BY_DEPRECATED)
 
     form_choices = {
         'kind': KINDS_OF_EXCIPIENTS_FORM_CHOICES,
@@ -86,11 +108,12 @@ class AllExcipientView(AuthenticatedModelView):
     )
 
 
-class SpecificExcipientView(AuthenticatedModelView):
-    column_list = ('excipient_id', 'name', 'added')
-    form_columns = ('name', 'token', 'added', 'synonym_entries')
-    column_searchable_list = ('name',)
+class SpecificExcipientView(BaseExcipientViewMixin, AuthenticatedModelView):
+    column_list = ('excipient_id', 'name', 'added', 'deprecated')
+    form_columns = ('name', 'token', 'added', 'deprecated', 'synonym_entries')
+    column_searchable_list = ('name', 'deprecated')
     form_exclude_columns = ()        # Don't show report mappings
+    column_filters = (BaseExcipientViewMixin.FILTER_BY_DEPRECATED,)
     inline_models = [
         ExcipientSynonym,
         ExcipientDosage,
@@ -125,15 +148,7 @@ class MolecularExcipientView(SpecificExcipientView):
 
 
 
-admin.add_view(AllExcipientView(Excipient, db.session,
-                                 name='All Excipients',
-                                 endpoint='all-excipients'))
-admin.add_view(SpecificExcipientView(Excipient, db.session,
-                                     name='Unresolved',
-                                     endpoint='unresolved-excipients'))
-admin.add_view(MolecularExcipientView(MolecularExcipient, db.session,
-                                      name='Molecular',
-                                      endpoint='molecular-excipients'))
-admin.add_view(MolecularExcipientView(NonExcipient, db.session,
-                                      name='Non-Excipients',
-                                      endpoint='non-excipients'))
+admin.add_view(AllExcipientView(Excipient, db.session, name='All Excipients', endpoint='all-excipients'))
+admin.add_view(SpecificExcipientView(Excipient, db.session, name='Unresolved', endpoint='unresolved-excipients'))
+admin.add_view(MolecularExcipientView(MolecularExcipient, db.session, name='Molecular', endpoint='molecular-excipients'))
+admin.add_view(MolecularExcipientView(NonExcipient, db.session, name='Non-Excipients', endpoint='non-excipients'))

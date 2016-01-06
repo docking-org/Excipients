@@ -2,8 +2,10 @@ from __future__ import absolute_import
 
 from flask import Flask
 from flask.ext.sqlalchemy import SQLAlchemy
+from flask.ext.migrate import Migrate
 from flask.ext.admin import Admin
 from flask.ext.login import LoginManager
+from flask.ext import excel
 from flask.ext.assets import (
     Bundle,
     Environment,
@@ -19,6 +21,7 @@ app.config.from_pyfile('excipients.cfg', silent=True)
 app.config.from_envvar('EXCIPIENTS_CONFIG', silent=True)
 
 db = SQLAlchemy(app)
+migrate = Migrate(app, db=db)
 login = LoginManager(app)
 login.user_loader(admin_auth.get_administrator)
 admin = Admin(app, index_view=admin_auth.AuthenticatedAdminIndexView())

@@ -176,3 +176,7 @@ footer .footer-nav {
     min-height: 150px;
     background: url('loading-small.gif') no-repeat center center;
 }
+
+.input-group.input-group-full {
+    width: 100%;
+}

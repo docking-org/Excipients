@@ -1,7 +1,7 @@
-{%- macro render_excipient_tile(excipient, include_image=False, include_reason=False, include_name=True) -%}
+{%- macro render_excipient_tile(excipient, include_structure=False, include_reason=False, include_name=True) -%}
 <div class="excipient molecule thumbnail">
     <a href="{{ url_for('.excipient_detail', token=excipient.token) }}">
-        {% if include_image %}
+        {% if include_structure %}
             {% if excipient.smiles %}
             <img src="{{ url_for('.draw', smiles=excipient.smiles, variant='large') }}"
                  alt="{{ excipient.name }}">
@@ -68,7 +68,7 @@
 {%- endmacro -%}
 
 
-{%- macro render_excipient_table(excipients, include_image=False, include_reason=False) -%}
+{%- macro render_excipient_table(excipients, include_structure=False, include_reason=False) -%}
 {%- if excipients.page and excipients.per_page -%}
 {%- set _number_start = (excipients.page - 1)* excipients.per_page -%}
 {%- else -%}
@@ -83,7 +83,7 @@
             {% if include_reason %}
             <th>Reason</th>
             {% endif %}
-            {% if include_image %}
+            {% if include_structure %}
             <th>Structure</th>
             {% endif %}
         </tr>
@@ -105,7 +105,7 @@
             {% if include_reason %}
             <td title="Reason">{{ excipient.reason }}</td>
             {% endif %}
-            {% if include_image %}
+            {% if include_structure %}
             <td title="Structure">
                 {% if excipient.smiles %}
                 <img src="{{ url_for('.draw', smiles=excipient.smiles) }}"

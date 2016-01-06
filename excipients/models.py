@@ -11,6 +11,7 @@ from decimal import Decimal
 import requests
 from flask import current_app
 from sqlalchemy import (
+    Boolean,
     cast,
     Column,
     Date,
@@ -74,7 +75,6 @@ ZincSubstanceData = namedtuple('ZincSubstanceData',
                                ('zinc_id', 'smiles', 'purchasability', 'reactivity'))
 ExcipientZincData = namedtuple('ExcipientZincData',
                                ('substances', 'rings', 'catitems', 'trials', 'references', 'genes', 'atc_codes'))
-
 
 
 # Import Flask-SQLAlchemy objects
@@ -287,6 +287,7 @@ class Excipient(Model):
     token = Column('token', String(100), nullable=False, unique=True, index=True)
     name = Column('name', String, nullable=False, unique=True, index=True)
     added = Column('added', DateTime, default=dt.datetime.now, server_default=text('NOW()'), nullable=False)
+    deprecated = Column('deprecated', Boolean, default=False, server_default=text('false'), nullable=False)
     raw_data = Column('raw_data', JSONB, nullable=True, default=[], server_default=literal('[]'))
 
     synonyms = association_proxy('synonym_entries', 'value')
@@ -428,8 +429,8 @@ class MolecularExcipient(MoleculeMixin, Excipient):
     @declared_attr
     def __table_args__(cls):
         return MoleculeMixin.__molecular_table_args__(cls) + (
-            Index('ix_molecular_excipient_zinc_sub_ids', cls.zinc_sub_ids,
-                  postgresql_using='gist', postgresql_ops='gist__int_ops'),
+            Index('ix_molecular_excipient_zinc_sub_ids', cls.zinc_sub_ids, postgresql_using='gist',
+                  postgresql_ops={cls.zinc_sub_ids.key: 'gist__int_ops'}),
             Index('ix_molecular_excipient_zinc_cache', cls.zinc_cache, postgresql_using='gin'),
         )
 
@@ -495,7 +496,7 @@ class ExcipientDosage(Model):
     excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=False)
     route = Column('route', String(75), index=True, nullable=False)  # Longest seen is 53 Characters
     form = Column('form', String(), nullable=False)
-    potency_amount = Column('potency_amount', Numeric(precision=4), nullable=True)
+    potency_amount = Column('potency_amount', Numeric(4, 2), nullable=True)
     potency_units = Column('potency_units', Enum(*DOSAGE_UNITS, name='dosage_units'), nullable=True)
 
     __table_args = (
@@ -524,7 +525,7 @@ class ExcipientDosage(Model):
 
     def __repr__(self):
         return 'ExcipientDosage(dosage_id={0.dosage_id!r}, excipient_fk={0.excipient_fk!r},'\
-               ' route={0.route!r}, form={0.form!r})'.format(self)
+               ' route={0.route!r}, form={0.form!r, })'.format(self)
 
 
 class ExcipientSynonym(Model):

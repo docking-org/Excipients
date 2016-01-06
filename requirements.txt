@@ -1,5 +1,7 @@
+
 wtforms
 sqlalchemy
+alembic
 #rdalchemy
 cssmin
 jsmin
@@ -8,9 +10,12 @@ flask-admin
 flask-assets
 flask-login
 flask-mail
+flask-migrate
 flask-sqlalchemy
 flask-script
 flask-wtf
 requests
 pillow
 cairocffi
+Mako
+python-editor
