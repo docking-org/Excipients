@@ -20,6 +20,7 @@ else:
         'flask',
         'flask-admin',
         'flask-assets',
+        'flask-excel',
         'flask-login',
         'flask-mail',
         'flask-sqlalchemy',
@@ -28,6 +29,9 @@ else:
         'requests',
         'pillow',
         'cairocffi',
+        'pyexcel',
+        'pyexcel-ods',
+        'pyexcel-xls',
     ]
 
 
