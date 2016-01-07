@@ -9,6 +9,7 @@ flask
 flask-admin
 flask-assets
 flask-login
+flask-excel
 flask-mail
 flask-migrate
 flask-sqlalchemy
@@ -19,3 +20,6 @@ pillow
 cairocffi
 Mako
 python-editor
+pyexcel
+pyexcel-ods
+pyexcel-xls
