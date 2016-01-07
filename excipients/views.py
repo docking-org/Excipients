@@ -9,7 +9,10 @@ from flask import(
     current_app,
     make_response,
 )
-from sqlalchemy import or_
+from sqlalchemy import (
+    func,
+    or_,
+)
 from .core import (
     app,
     db,
@@ -83,7 +86,13 @@ def get_excipients(cls, this_request,
                 constraints.append(or_(*structure_constraints))
 
     elif 'q' in this_request.args and approach in ('name', 'any'):
-        constraints.append(cls.name.match(this_request.args['q']))
+        q = str(this_request.args['q'])
+        if '&' in q or '|' in q:
+            constraints.append(cls.name.match(q))
+        else:
+            haystack = func.to_tsvector('english', cls.name)
+            needle = func.plainto_tsquery('english', q)
+            constraints.append(haystack.op('@@')(needle))
 
     if 'route' in this_request.args:
         constraints.append(cls.dosages.any(ExcipientDosage.route.match(this_request.args['route'])))
