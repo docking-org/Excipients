@@ -578,10 +578,14 @@ def load_substance_data_from_zinc(zinc_ids,
     zinc_url = os.path.join(zinc_api_base, zinc_path)
     print(zinc_url)
 
-    zinc_response = requests.get(zinc_url, params={
-        'output_fields': zinc_fields,
-        'zinc_id-in': zinc_ids
-    })
+    zinc_response = requests.get(zinc_url,
+                                 headers={
+                                     'Accept': 'application/json',
+                                 },
+                                 params={
+                                     'output_fields': zinc_fields,
+                                     'zinc_id-in': zinc_ids
+                                 })
     try:
         zinc_data = zinc_response.json()
     except ValueError:

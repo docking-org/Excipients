@@ -112,7 +112,7 @@ def pull_zinc_data(zinc_api_base=None,
     unchanged = updated = failed = 0
     chunk_size = 10
 
-    zinc_url = os.path.join(zinc_api_base, 'substances/subsets/all.json')
+    zinc_substance_endpoint = 'substances/subsets/all.json'
     zinc_excipients = db.session.query(MolecularExcipient)\
                         .filter(MolecularExcipient.zinc_sub_ids != [])\
                         .yield_per(chunk_size)
@@ -137,7 +137,9 @@ def pull_zinc_data(zinc_api_base=None,
                 expected_sub_ids.add(sub_id)
 
         logger.debug("Retrieving ZINC data for chunk #{:d} ({:d} excipients)".format(chunk_number, len(chunk)))
-        zinc_data, zinc_download = load_substance_data_from_zinc(query_sub_ids, zinc_url=zinc_url)
+        zinc_data, zinc_download = load_substance_data_from_zinc(query_sub_ids,
+                                                                 zinc_api_base=zinc_api_base,
+                                                                 zinc_path=zinc_substance_endpoint)
         if zinc_data is None:
             logger.warn("Failed to parse response for chunk {:d}. Skipping".format(chunk_number))
             logger.debug(zinc_download.text)
