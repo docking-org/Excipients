@@ -127,7 +127,7 @@ def annotate_excipients(excipients=sys.stdin, wipe=False, verbose=False):
 
 
 @manager.option('-o', '--output', type=argparse.FileType('w'), help="Output destination [default: stdout]")
-def wipe_all_data(output=sys.stdout):
+def dump_excipients(output=sys.stdout):
     """
     Dump excipients to TSV file (note: this does NOT save all data in the database)
     :param output: File objec to write excipients to
