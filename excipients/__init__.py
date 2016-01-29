@@ -12,5 +12,5 @@ from . import (
 )
 
 __package_name__ = "CERSI-Excipients"
-__version__ = '0.4.5'
+__version__ = '0.6.0'
 __author__ = 'Teague Sterling'
