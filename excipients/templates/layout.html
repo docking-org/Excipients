@@ -50,7 +50,19 @@
 
 </div><!-- end container -->
 
-{% include "footer.html" %}
+<footer>
+  <ul class="company">
+      <li><a href="https://pharm.ucsf.edu/cersi">CERSI Center of Excellence in Regulatory Science and Innovation</a></li>
+      <li>&copy;2016 CERSI, Teague Sterling, and the UC Regents</li>
+      {% block footer_company %}{% endblock %}
+  </ul>
+
+  <ul class="footer-nav">
+    <li><a href="https://pharm.ucsf.edu/cersi">CERSI</a></li>
+    <li><a href="{{ url_for('.index') }}">Home</a></li>
+    <li><a href="mailto:teague@blur.compbio.ucsf.edu">Contact</a></li>
+  </ul>
+</footer>
 
 <!-- JavaScript at the bottom for fast page loading -->
 {% assets "js_all" %}

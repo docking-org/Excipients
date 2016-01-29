@@ -197,13 +197,13 @@ def search_excipients():
                            **extra_context)
 
 
-@app.route('/excipients/deprecated/')
-def deprecated_excipients_list():
+@app.route('/excipients/unused/')
+def unused_excipients_list():
     excipients, extra_context = get_excipients(Excipient, request,
                                                allowed_subclasses=[MolecularExcipient, NonExcipient],
                                                deprecated=True)
     return show_excipients('excipients/tile.html',
-                           title='Old and Obsolete Excipients',
+                           title='Unused Excipients',
                            excipients=excipients,
                            include_structure=True,
                            include_reason=True,

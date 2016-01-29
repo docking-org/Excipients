@@ -296,16 +296,22 @@ class Excipient(Model):
                                             primaryjoin=lambda: Excipient.excipient_id
                                                                     == MolecularExcipientDataOnly.excipient_id,
                                             remote_side=lambda: MolecularExcipientDataOnly.excipient_id,
+                                            single_parent=True,
+                                            passive_deletes=True,
                                             backref=backref('base_excipient_data',
-                                                            remote_side=excipient_id))
+                                                            remote_side=excipient_id,
+                                                            single_parent=True))
 
 
     non_excipient_data = relationship(lambda: NonExcipientDataOnly,
                                       primaryjoin=lambda: Excipient.excipient_id\
                                                             == foreign(NonExcipientDataOnly.excipient_id),
                                       remote_side=lambda: NonExcipientDataOnly.excipient_id,
+                                      single_parent=True,
+                                      passive_deletes=True,
                                       backref=backref('base_excipient_data',
-                                                      remote_side=excipient_id))
+                                                      remote_side=excipient_id,
+                                                      single_parent=True))
 
     __table_args__ = (
         Index('ix_excipient_name_text',
@@ -496,7 +502,7 @@ class ExcipientDosage(Model):
     excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=False)
     route = Column('route', String(75), index=True, nullable=False)  # Longest seen is 53 Characters
     form = Column('form', String(), nullable=False)
-    potency_amount = Column('potency_amount', Numeric(4, 2), nullable=True)
+    potency_amount = Column('potency_amount', Numeric(12, 7), nullable=True)
     potency_units = Column('potency_units', Enum(*DOSAGE_UNITS, name='dosage_units'), nullable=True)
 
     __table_args = (
@@ -507,7 +513,12 @@ class ExcipientDosage(Model):
                              primaryjoin=Excipient.excipient_id == excipient_fk,
                              uselist=False,
                              backref=backref('dosages',
-                                             uselist=True))
+                                             uselist=True,
+                                             cascade="save-update, merge, delete, delete-orphan"))
+
+    @property
+    def pretty_potency_amount(self):
+        return str(self.potency_amount).rstrip('0').rstrip('.')
 
     def __eq__(self, other):
         check_attrs = ()
@@ -525,7 +536,7 @@ class ExcipientDosage(Model):
 
     def __repr__(self):
         return 'ExcipientDosage(dosage_id={0.dosage_id!r}, excipient_fk={0.excipient_fk!r},'\
-               ' route={0.route!r}, form={0.form!r, })'.format(self)
+               ' route={0.route!r}, form={0.form!r})'.format(self)
 
 
 class ExcipientSynonym(Model):
@@ -544,7 +555,8 @@ class ExcipientSynonym(Model):
                              primaryjoin=excipient_fk == Excipient.excipient_id,
                              uselist=False,
                              backref=backref('synonym_entries',
-                                             uselist=True))
+                                             uselist=True,
+                                             cascade="save-update, merge, delete, delete-orphan"))
 
     def __eq__(self, other):
         check_attrs = ()

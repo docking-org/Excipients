@@ -19,14 +19,14 @@
   <div class="collapse navbar-collapse navbar-ex1-collapse">
     <ul class="nav navbar-nav">
       <li class="{{ request.endpoint == 'index' and 'active' }}"><a href="{{ url_for('.index') }}">Home</a></li>
-      <li class="{{ request.endpoint.startswith('unresolved_excipients_list') and 'active' or '' }}">
-          <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a></li>
       <li class="{{ request.endpoint.startswith('molecular_excipients_list') and 'active' or '' }}">
           <a href="{{ url_for('.molecular_excipients_list') }}">Molecular</a></li>
-      <li class="{{ request.endpoint.startswith('non_excipients_list') and 'active' or '' }}">
-          <a href="{{ url_for('.non_excipients_list') }}">Non-Excipients</a></li>
+      <li class="{{ request.endpoint.startswith('unresolved_excipients_list') and 'active' or '' }}">
+          <a href="{{ url_for('.search_excipients', route='oral') }}">Oral</a></li>
+      <li class="{{ request.endpoint.startswith('unresolved_excipients_list') and 'active' or '' }}">
+          <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a></li>
       <li class="{{ request.endpoint.startswith('deprecated_excipients_list') and 'active' or '' }}">
-          <a href="{{ url_for('.deprecated_excipients_list') }}">Obsolete</a></li>
+          <a href="{{ url_for('.unused_excipients_list') }}">Unused</a></li>
     </ul>
   </div><!-- /.navbar-collapse -->
   </div><!-- /.container -->

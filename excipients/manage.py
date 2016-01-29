@@ -61,6 +61,16 @@ def wipe_all_data(yes_really=False):
     return actions.wipe_all_data(yes_really=yes_really)
 
 
+@manager.option('-y', '--yes-really', help="'yes' for I'm sure I want to clear the database")
+def wipe_annotations_data(yes_really=False):
+    """
+    Erase all annotations in the database
+    :param yes_really: must be 'yes' to confirm
+    :return:
+    """
+    return actions.wipe_annotations_data(yes_really=yes_really)
+
+
 @manager.option('excipients',
                 type=argparse.FileType('r'),
                 default='-',

@@ -3,37 +3,63 @@
     <!-- Main jumbotron for a primary marketing message or call to action -->
     <div class="jumbotron">
 
-        <h1>CERSI Excipient Browser</h1>
+        <header class="row">
+            <div class="pull-right logos">
+                <a href="https://www.fda.gov/" title="US Food and Drug Administrationon">
+                    <img class="logo" src="{{  url_for('static', filename='fda-logo.png') }}">
+                </a>
+                <a href="https://www.ucsf.edu/" title="University of California, San Francisco">
+                    <img class="logo" src="{{  url_for('static', filename='ucsf-logo.png') }}">
+                </a>
+                <a href="https://pharm.ucsf.edu/cersi"
+                   title="UCSF/Stanford Center of Excellence in Regulatory Science and Innovation">
+                    <img class="logo" src="{{  url_for('static', filename='cersi.jpeg') }}">
+                </a>
+            </div>
+            <h1 class="title">
+                <small>CERSI</small>
+                Excipients Browser
+            </h1>
+        </header>
+
 
         <div class="row">
             <div class="col-md-6">
                 <h2 class="hidden-lg hidden-md">Browse</h2>
                 <div class="row">
                     <div class="col-sm-12">
-                        <h2><i class="fa fa-question"></i> <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a>
-                        </h2>
-
-                        <p>Browse unresolved or ambiguous excipients.</p>
-                    </div>
-                    <div class="col-sm-12">
-                        <h2><i class="fa fa-th-large"></i> <a href="{{ url_for('.molecular_excipients_list') }}">Molecular</a>
+                        <h2>
+                            <img class="icon" src="{{ url_for('static', filename='chemical.png') }}">
+                            <a href="{{ url_for('.molecular_excipients_list') }}">Molecular</a>
                         </h2>
 
                         <p>Browse and explore excipients with identified molecular structure.</p>
                     </div>
                     <div class="col-sm-12">
-                        <h2><i class="fa fa-flask"></i> <a href="{{ url_for('.non_excipients_list') }}">Non-Excipients</a>
-                        </h2>
-
-                        <p>Browse compounds that have been labeled as excipients but have an additional
-                            classification.</p>
-                    </div>
-                    <div class="col-sm-12">
-                        <h2><i class="fa fa-birthday-cake"></i> <a href="{{ url_for('.search_excipients', route='oral') }}">Oral</a>
+                        <h2>
+                            <img class="icon" src="{{ url_for('static', filename='pill.png') }}">
+                            <a href="{{ url_for('.search_excipients', route='oral') }}">Oral</a>
                         </h2>
 
                         <p>Browse excipients that are administered orally.</p>
                     </div>
+                    <div class="col-sm-12">
+                        <h2>
+                            <img class="icon" src="{{ url_for('static', filename='missing.png') }}">
+                            <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a>
+                        </h2>
+
+                        <p>Browse unresolved or ambiguous excipients.</p>
+                    </div>
+                    <div class="col-sm-12">
+                        <h2>
+                            <img class="icon" src="{{ url_for('static', filename='unused.png') }}">
+                            <a href="{{ url_for('.unused_excipients_list') }}">Unused</a>
+                        </h2>
+
+                        <p>Browse compounds that have been labeled as excipients that are no longer used.</p>
+                    </div>
+
                 </div>
             </div>
             <div class="col-md-6">
@@ -85,8 +111,41 @@
     </div><!-- /.jumbotron -->
 
     <div class="body-content">
-        <!-- /.row -->
+        <div class="row">
+            <div class="col-sm-offset-1 col-sm-10">
+                <div class="text-columns text-columns-2">
+                    <p>
+                        The UCSF / CERSI Excipients Browser is an FDA supported project to
+                        curate and disseminate information about excipients, the assumed
+                        inactive substances found in food and drugs for drug delivery. This
+                        includes:  colors, flavors, stabilizers, bulking agents, fillers and
+                        packaging.
+                    </p>
+                    <p>
+                        The aim of this project is to encourage innovation in drug delivery
+                        and formulation by providing easily accessible and searchable
+                        information about these important yet often overlooked substances.
+                    </p>
+                    <p>
+                        The excipients browser is an active project undergoing rapid change.
+                        We welcome your feedback, whether it is a question you may have, or
+                        perhaps an error you would like to report. Many pages have a comment
+                        section at the bottom, where you can tell us what you think!  We also
+                        welcome feedback by email to
+                        <a href="mailto:chemistry4biology@gmail.com">chemistry4biology@gmail.com</a>
+                        or on twitter at <a href="https://twitter.com/chem4biology">@chem4biology</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
     </div>
+{% endblock %}
+
+{% block footer_company %}
+    <li class="small"><a href="https://thenounproject.com/term/chemical/69817/">Chemical</a> by iconsmind.com from <a href="https://thenounproject.com/">the Noun Project</a></li>
+    <li class="small"><a href="https://thenounproject.com/term/pill/273587/">Pill</a> by David Courey from <a href="https://thenounproject.com/">the Noun Project</a></li>
+    <li class="small"><a href="https://thenounproject.com/term/missing/308856/">Dotted Square</a> by Vandita Malhodra from <a href="https://thenounproject.com/">the Noun Project</a></li>
+    <li class="small"><a href="https://thenounproject.com/term/chemical/31221/">Unselected</a> by Anjully Lozano from <a href="https://thenounproject.com/">the Noun Project</a></li>
 {% endblock %}
 
 {% block js %}

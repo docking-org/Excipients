@@ -29,15 +29,42 @@ def init_db():
 
 def wipe_all_data(yes_really=False, logger=logging):
     logger.warn("Deleting ALL excipient data!")
-    db.session.query(ExcipientSynonym).delete()
-    db.session.query(ExcipientDosage).delete()
+    wipe_annotations_data(yes_really=None, logger=logging)
+    wipe_excipients(yes_really=None, logger=logger)
+
+    if yes_really in ('yes', True):
+        db.session.commit()
+    elif yes_really is not None:
+        db.session.rollback()
+        logger.error("Aborting! Make sure you really mean it next time (-y yes)")
+
+
+def wipe_excipients(yes_really=False, logger=logging):
+    logger.warn("Deleting ALL excipients!")
     db.session.query(NonExcipient).delete()
     db.session.query(MolecularExcipient).delete()
     db.session.query(Excipient).delete()
 
-    if yes_really == 'yes':
+    if yes_really in ('yes', True):
         db.session.commit()
-    else:
+    elif yes_really is not None:
+        db.session.rollback()
+        logger.error("Aborting! Make sure you really mean it next time (-y yes)")
+
+
+def wipe_annotations_data(yes_really=False, logger=logging):
+    """
+    :param yes_really: Confirm
+    :param logger: Logger to write to
+    :return:
+    """
+    logger.warn("Deleting ALL excipient annotations data!")
+    db.session.query(ExcipientSynonym).delete()
+    db.session.query(ExcipientDosage).delete()
+
+    if yes_really in ('yes', True):
+        db.session.commit()
+    elif yes_really is not None:
         db.session.rollback()
         logger.error("Aborting! Make sure you really mean it next time (-y yes)")
 

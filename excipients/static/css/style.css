@@ -180,3 +180,53 @@ footer .footer-nav {
 .input-group.input-group-full {
     width: 100%;
 }
+
+.logos {
+    background: #FFFFFF;
+    padding: 5px;
+    border: 1px solid #CCCCCC;
+    -webkit-border-radius: 5px;
+    -moz-border-radius: 5px;
+    border-radius: 5px;
+    text-align: center;
+    margin-top: 5px;
+}
+
+.logos a:hover {
+    text-decoration: none;
+}
+
+.logos img.logo {
+    max-width: 150px;
+    max-height: 70px;
+}
+
+.jumbotron header.row {
+    margin: -30px -30px 25px -30px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #CCCCCC;
+}
+
+.jumbotron h1.title {
+    margin: 0;
+    font-variant: small-caps;
+    font-weight: bold;
+}
+
+.jumbotron h1.title small {
+    display: block;
+}
+
+.text-columns-2 {
+    -webkit-column-count: 2;
+    -moz-column-count: 2;
+    column-count: 2;
+}
+
+footer .small {
+    font-size: smaller;
+}
+
+img.icon {
+    max-width: 1em;
+}

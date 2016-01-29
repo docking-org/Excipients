@@ -114,10 +114,19 @@ class SpecificExcipientView(BaseExcipientViewMixin, AuthenticatedModelView):
     column_searchable_list = ('name', 'deprecated')
     form_exclude_columns = ()        # Don't show report mappings
     column_filters = (BaseExcipientViewMixin.FILTER_BY_DEPRECATED,)
-    inline_models = [
+    _inline_models = [
         ExcipientSynonym,
         ExcipientDosage,
     ]
+
+    @property
+    def inline_models(self):
+        if self.model == Excipient:
+            return AllExcipientView.inline_models
+        elif self.model == MolecularExcipient:
+            return AllExcipientView.inline_models[1:]
+        else:
+            return AllExcipientView.inline_models[2:]
 
     def get_query(self):
         return self.session.query(self.model).filter(self.model.only_of_kind)

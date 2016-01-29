@@ -217,7 +217,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                         <td title="Formulation">{{ dosage.form | title }}</td>
                                         <td title="Potency" class="col-md-1">
                                             {% if dosage.potency_amount and dosage.potency_units %}
-                                            {{ dosage.potency_amount }}{{ dosage.potency_units }}
+                                            {{ dosage.pretty_potency_amount }}{{ dosage.potency_units }}
                                             {% endif %}
                                         </td>
                                     </tr>
@@ -242,6 +242,18 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             <a href="https://google.com/search?q={{ excipient.name | urlencode }}"
                                target="_blank">
                                 Google
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="http://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=all&query={{ "INACTIVE_INGREDIENT:(%s)" | format(excipient.name) | urlencode }}"
+                               target="_blank">
+                                DailyMed
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="http://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=all&query={{ "INACTIVE_INGREDIENT:(%s)" | format(excipient.name) | urlencode }}"
+                               target="_blank">
+                                OpenFDA
                             </a>
                         </li>
                     </ul>
