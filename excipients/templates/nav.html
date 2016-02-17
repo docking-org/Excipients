@@ -26,7 +26,7 @@
       <li class="{{ request.endpoint.startswith('unresolved_excipients_list') and 'active' or '' }}">
           <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a></li>
       <li class="{{ request.endpoint.startswith('deprecated_excipients_list') and 'active' or '' }}">
-          <a href="{{ url_for('.unused_excipients_list') }}">Unused</a></li>
+          <a href="{{ url_for('.unused_excipients_list') }}">Rarely Used</a></li>
     </ul>
   </div><!-- /.navbar-collapse -->
   </div><!-- /.container -->

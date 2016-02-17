@@ -5,23 +5,37 @@
 
         <header class="row">
             <div class="pull-right logos">
-                <a href="https://www.fda.gov/" title="US Food and Drug Administrationon">
+                <a href="http://www.fda.gov/" title="US Food and Drug Administrationon" target="_blank">
                     <img class="logo" src="{{  url_for('static', filename='fda-logo.png') }}">
                 </a>
-                <a href="https://www.ucsf.edu/" title="University of California, San Francisco">
+                <a href="https://www.ucsf.edu/" title="University of California, San Francisco" target="_blank">
                     <img class="logo" src="{{  url_for('static', filename='ucsf-logo.png') }}">
                 </a>
                 <a href="https://pharm.ucsf.edu/cersi"
-                   title="UCSF/Stanford Center of Excellence in Regulatory Science and Innovation">
+                   title="UCSF/Stanford Center of Excellence in Regulatory Science and Innovation"
+                   target="_blank">
                     <img class="logo" src="{{  url_for('static', filename='cersi.jpeg') }}">
                 </a>
             </div>
             <h1 class="title">
-                <small>CERSI</small>
                 Excipients Browser
             </h1>
         </header>
 
+
+        <div class="panel">
+            <div class="panel-body">
+                The Excipients Browser was created with support from a CERSI grant
+                from the FDA. Any errors of omission or commission in the database
+                are the responsibility of the Irwin and Shoichet labs. Please report
+                any error or provide feedback about the database. You must use the
+                database at your own risk. The goal of the project is to curate and
+                disseminate information about excipients, the assumed-inactive
+                substances found in food and drugs. This includes: colors, flavors,
+                stabilizers, bulking and delivery agents, fillers, packaging, and
+                other purposes.
+            </div>
+        </div>
 
         <div class="row">
             <div class="col-md-6">
@@ -33,7 +47,7 @@
                             <a href="{{ url_for('.molecular_excipients_list') }}">Molecular</a>
                         </h2>
 
-                        <p>Browse and explore excipients with identified molecular structure.</p>
+                        <p>Explore small molecule excipients.</p>
                     </div>
                     <div class="col-sm-12">
                         <h2>
@@ -41,7 +55,7 @@
                             <a href="{{ url_for('.search_excipients', route='oral') }}">Oral</a>
                         </h2>
 
-                        <p>Browse excipients that are administered orally.</p>
+                        <p>Explore excipients that are administered orally.</p>
                     </div>
                     <div class="col-sm-12">
                         <h2>
@@ -49,15 +63,15 @@
                             <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a>
                         </h2>
 
-                        <p>Browse unresolved or ambiguous excipients.</p>
+                        <p>Explore non-molecular or ambiguous excipients.</p>
                     </div>
                     <div class="col-sm-12">
                         <h2>
                             <img class="icon" src="{{ url_for('static', filename='unused.png') }}">
-                            <a href="{{ url_for('.unused_excipients_list') }}">Unused</a>
+                            <a href="{{ url_for('.unused_excipients_list') }}">Rarely Used</a>
                         </h2>
 
-                        <p>Browse compounds that have been labeled as excipients that are no longer used.</p>
+                        <p>Explore excipients that are rarely used.</p>
                     </div>
 
                 </div>
@@ -115,13 +129,6 @@
             <div class="col-sm-offset-1 col-sm-10">
                 <div class="text-columns text-columns-2">
                     <p>
-                        The UCSF / CERSI Excipients Browser is an FDA supported project to
-                        curate and disseminate information about excipients, the assumed
-                        inactive substances found in food and drugs for drug delivery. This
-                        includes:  colors, flavors, stabilizers, bulking agents, fillers and
-                        packaging.
-                    </p>
-                    <p>
                         The aim of this project is to encourage innovation in drug delivery
                         and formulation by providing easily accessible and searchable
                         information about these important yet often overlooked substances.
@@ -142,10 +149,13 @@
 {% endblock %}
 
 {% block footer_company %}
-    <li class="small"><a href="https://thenounproject.com/term/chemical/69817/">Chemical</a> by iconsmind.com from <a href="https://thenounproject.com/">the Noun Project</a></li>
-    <li class="small"><a href="https://thenounproject.com/term/pill/273587/">Pill</a> by David Courey from <a href="https://thenounproject.com/">the Noun Project</a></li>
-    <li class="small"><a href="https://thenounproject.com/term/missing/308856/">Dotted Square</a> by Vandita Malhodra from <a href="https://thenounproject.com/">the Noun Project</a></li>
-    <li class="small"><a href="https://thenounproject.com/term/chemical/31221/">Unselected</a> by Anjully Lozano from <a href="https://thenounproject.com/">the Noun Project</a></li>
+    <li class="small">
+        <a href="https://thenounproject.com/term/chemical/69817/">Chemical</a> by iconsmind.com,
+        <a href="https://thenounproject.com/term/pill/273587/">Pill</a> by David Courey,
+        <a href="https://thenounproject.com/term/missing/308856/">Dotted Square</a> by Vandita Malhodra,
+        <a href="https://thenounproject.com/term/chemical/31221/">Unselected</a> by Anjully Lozano
+        from <a href="https://thenounproject.com/">the Noun Project</a>
+    </li>
 {% endblock %}
 
 {% block js %}
