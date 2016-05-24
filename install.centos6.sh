@@ -40,4 +40,5 @@ popd
 pip install -r requirements.txt
 
 # Initialize tables
-python init_db.py
+psql $DB -c 'CREATE EXTENSION rdkit;'
+python manage-excipients.py init_db
