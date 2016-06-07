@@ -11,7 +11,10 @@ import logging
 import requests
 import time
 
-from .core import db
+from .core import (
+
+    db,
+)
 from .models import (
     KINDS_OF_EXCIPIENTS,
     Excipient,
@@ -24,6 +27,7 @@ from .models import (
 
 
 def init_db():
+    logging.warn("Populating the database")
     db.create_all()
 
 

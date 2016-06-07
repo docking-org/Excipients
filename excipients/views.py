@@ -210,7 +210,6 @@ def unused_excipients_list():
                            **extra_context)
 
 
-
 @app.route('/excipients/<token>/')
 def excipient_detail(token):
     excipient = db.session.query(Excipient).filter(Excipient.token == token).first()

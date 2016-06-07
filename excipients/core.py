@@ -17,6 +17,7 @@ from . import admin_auth
 
 app = Flask(__name__)
 app.config.from_object('excipients.config')
+app.config.from_pyfile('../excipients.cfg', silent=True)
 app.config.from_pyfile('excipients.cfg', silent=True)
 app.config.from_envvar('EXCIPIENTS_CONFIG', silent=True)
 
