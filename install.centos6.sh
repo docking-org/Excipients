@@ -41,4 +41,5 @@ pip install -r requirements.txt
 
 # Initialize tables
 psql $DB -c 'CREATE EXTENSION rdkit;'
+psql $DB -c 'CREATE EXTENSION intarray;'
 python manage-excipients.py init_db
