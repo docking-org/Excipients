@@ -11,6 +11,8 @@ import logging
 import requests
 import time
 
+
+
 from .core import (
 
     db,
@@ -23,6 +25,8 @@ from .models import (
     ExcipientSynonym,
     ExcipientDosage,
     load_substance_data_from_zinc,
+    load_data_from_fda,
+    ExcipientBrand
 )
 
 
@@ -153,6 +157,7 @@ def pull_zinc_data(zinc_api_base=None,
         zinc_excipients = zinc_excipients.filter(MolecularExcipient.zinc_sub_ids.overlap(sub_ids))
 
     excipient_chunks = _grouper(zinc_excipients, chunk_size)
+
     expected_sub_ids = set()
     received_sub_ids = set()
     sub_id_to_excipients = defaultdict(list)
@@ -169,8 +174,8 @@ def pull_zinc_data(zinc_api_base=None,
 
         logger.debug("Retrieving ZINC data for chunk #{:d} ({:d} excipients)".format(chunk_number, len(chunk)))
         zinc_data, zinc_download = load_substance_data_from_zinc(query_sub_ids,
-                                                                 zinc_api_base=zinc_api_base,
-                                                                 zinc_path=zinc_substance_endpoint)
+                                                                zinc_api_base=zinc_api_base,
+                                                                zinc_path=zinc_substance_endpoint)
         if zinc_data is None:
             logger.warn("Failed to parse response for chunk {:d}. Skipping".format(chunk_number))
             logger.debug(zinc_download.text)
@@ -204,6 +209,56 @@ def pull_zinc_data(zinc_api_base=None,
             '\n'.join(['\t{}: {!r}'.format(e.name, e.zinc_sub_ids) for e in failed_excipients])
         ))
     db.session.commit()
+
+
+
+def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=logging):
+
+    fda_api_base = fda_api_base
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+            request_logger = logging.getLogger("requests.packages.urllib3")
+            request_logger.setLevel(logging.DEBUG)
+
+    fda_drug_endpoint = 'drug/label.json'
+    excipients = db.session.query(Excipient.excipient_id, Excipient.name).order_by(Excipient.excipient_id)
+    for excipient in excipients:
+        query_name = excipient.name
+        excipient_id= excipient.excipient_id
+
+        logger.debug("Retrieving FDA brand data for excipient : {:s}".format(query_name))
+        fda_json_data, fda_brand_download = load_data_from_fda(query_name, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+        if fda_json_data is None:
+            logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
+            logger.debug(fda_brand_download.text)
+            continue
+        else:
+            fda_results=fda_json_data['results']
+            for index, result in enumerate(fda_results):
+                brand=generic=route=manufacturer = None
+                if result['openfda']:
+                    if result['openfda'].get('brand_name', None):
+                        brand=result['openfda'].get('brand_name', None)[0]
+                    if result['openfda'].get('generic_name', None):
+                        generic=result['openfda'].get('generic_name', None)[0]
+                    if result['openfda'].get('route', None):
+                        route = result['openfda'].get('route', None)[0]
+                    if result['openfda'].get('manufacturer_name', None):
+                        manufacturer = result['openfda'].get('manufacturer_name', None)[0]
+
+                if brand or generic or route or manufacturer:
+                    excipient_brand = ExcipientBrand(excipient_fk=excipient_id,
+                                                     brand_name=brand,
+                                                     generic_name=generic,
+                                                     brand_route=route,
+                                                     manufacturer=manufacturer)
+                    db.session.add(excipient_brand)
+                    db.session.commit()
+                    logger.debug("Added {} for Excipient {}".format(excipient_brand, excipient_id))
+
 
 
 def annotate_excipients(source, wipe=False, verbose=False, logger=logging):

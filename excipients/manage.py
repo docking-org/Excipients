@@ -116,6 +116,16 @@ def pull_zinc_data(url='http://zinc15.docking.org', ids=None, wipe=True, verbose
                                   wipe=wipe,
                                   logger=current_app.logger)
 
+@manager.option('url', nargs='?', default='https://api.fda.gov', help="FDA API Base URL")
+@manager.option('--no-wipe', dest='wipe', action='store_false', default=True,
+                help="Append existing data instead of reloading")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def pull_excipient_brand(url='https://api.fda.gov', wipe=True, verbose=False):
+    return actions.pull_excipient_brand(fda_api_base=url,
+                                  verbose=verbose,
+                                  wipe=wipe,
+                                  logger=current_app.logger)
+
 
 @manager.option('excipients', nargs='?', default='-', type=argparse.FileType('r'), help="Raw excipients file to annotate")
 @manager.option('--wipe', action='store_true', default=False, help="Remove all existing annotations")

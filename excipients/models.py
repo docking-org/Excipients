@@ -9,6 +9,7 @@ import operator
 import datetime as dt
 from decimal import Decimal
 import requests
+from requests import HTTPError
 from flask import current_app
 from sqlalchemy import (
     Boolean,
@@ -38,6 +39,7 @@ from werkzeug.utils import cached_property
 
 from . import db
 
+DEFAULT_FDA_DRUG_PATH = '/drug/label.json'
 DEFAULT_ZINC_SUBSTANCE_PATH = '/substances/all.json'
 DEFAULT_ZINC_FIELDS = [
     'sub_id',  # Removed at loading
@@ -538,6 +540,27 @@ class ExcipientDosage(Model):
         return 'ExcipientDosage(dosage_id={0.dosage_id!r}, excipient_fk={0.excipient_fk!r},'\
                ' route={0.route!r}, form={0.form!r})'.format(self)
 
+class ExcipientBrand(Model):
+    __tablename__ = 'brand'
+
+    brand_id = Column('brand_id', Integer, primary_key=True)
+    excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=False)
+    brand_name = Column('brand_name', String(), index=True, nullable=True)
+    generic_name = Column('generic_name', String(), nullable=True)
+    brand_route = Column('brand_route', String(), nullable=True)
+    manufacturer = Column('manufacturer', String(), nullable=True)
+
+    excipient = relationship(Excipient,
+                             primaryjoin=Excipient.excipient_id == excipient_fk,
+                             uselist=False,
+                             backref=backref('brands',
+                                             uselist=True,
+                                             cascade="save-update, merge, delete, delete-orphan"))
+
+
+    def __str__(self):
+        return self.brand_name
+
 
 class ExcipientSynonym(Model):
     __tablename__ = 'synonym'
@@ -603,3 +626,26 @@ def load_substance_data_from_zinc(zinc_ids,
     except ValueError:
         zinc_data = None
     return zinc_data, zinc_response
+
+
+def load_data_from_fda(excipient_names, fda_api_base=None, fda_path=DEFAULT_FDA_DRUG_PATH):
+
+    fda_api_base = fda_api_base or current_app.config.get('FDA_API_BASE', 'https://api.fda.gov')
+    fda_url = os.path.join(fda_api_base, fda_path)
+    print (fda_url)
+
+    try:
+        fda_response = requests.get(fda_url,
+                                     headers={
+                                         'Accept': 'application/json',
+                                     },
+                                     params={
+                                         'limit': 100,
+                                         'search': 'effective_time:[19600101 TO 20160106] AND inactive_ingredient:"' + excipient_names + '"'.replace(' ', '+')
+                                    })
+        fda_response.raise_for_status()
+        fda_json_data = fda_response.json()
+    except HTTPError as e:
+        fda_json_data = None
+
+    return fda_json_data, fda_response

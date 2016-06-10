@@ -27,3 +27,5 @@ ZINC_SIMILARITY_API_BASE = 'http://zinc15.cluster.ucsf.bkslab.org'
 ZINC_SIMILARITY_SUBSET = 'for-sale'
 ZINC_SIMILARITY_THRESHOLD = 70
 ZINC_SIMILARITY_LIMIT = 4
+
+FDA_API_BASE = 'https://api.fda.gov'
