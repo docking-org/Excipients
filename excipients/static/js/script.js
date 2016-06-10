@@ -82,6 +82,7 @@ var buildChart = function (target, response) {
     return chart;
 };
 
+/*
 var buildProducts = function (target, response) {
     var target = $(target);
     var results = response.results || [];
@@ -105,7 +106,9 @@ var buildProducts = function (target, response) {
         }
     }
 };
+*/
 
+/*
 var loadProductInfo = function(excipient, target) {
     var fdaUrl = "https://api.fda.gov/drug/label.json",
         params = {
@@ -116,7 +119,7 @@ var loadProductInfo = function(excipient, target) {
         buildProducts(target, response);
     });
 };
-
+*/
 var loadUsageChart = function (excipient, target) {
     var fdaUrl = "https://api.fda.gov/drug/label.json",
         params = {
