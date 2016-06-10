@@ -206,6 +206,12 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             </tr>
                         </thead>
                         <tbody>
+                             {% for brand in excipient.brands %}
+                                    <tr>
+                                        <td title="Brand" class="col-md-6">{{ brand.brand_name | title }} ({{ brand.manufacturer}}) </td>
+                                        <td title="Generic">{{ brand.generic_name | title }} ({{brand.brand_route}})</td>
+                                    </tr>
+                             {% endfor %}
                         </tbody>
                     </table>
                     <div class="panel-footer">
@@ -319,7 +325,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
         };
         $('#trigger-zinc-analogs-load').click(function(){ loadPurchasableAnalogs(excipient); });
         loadUsageChart(excipient, "#usage-chart");
-        loadProductInfo(excipient, "#products-wrapper .panel-data > tbody")
+        //loadProductInfo(excipient, "#products-wrapper .panel-data > tbody")
     });
 </script>
 {% endblock %}

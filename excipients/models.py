@@ -315,6 +315,7 @@ class Excipient(Model):
                                                       remote_side=excipient_id,
                                                       single_parent=True))
 
+
     __table_args__ = (
         Index('ix_excipient_name_text',
               func.to_tsvector('english', name),
