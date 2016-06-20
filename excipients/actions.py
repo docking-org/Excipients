@@ -213,7 +213,9 @@ def pull_zinc_data(zinc_api_base=None,
 
 
 def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=logging):
-
+    """ pulls brand data, generic_name, route and manufacturer data from fda website
+        for all excipients name from excipients database.
+        It then inserts the data in Brand table of Excipient database"""
     fda_api_base = fda_api_base
     if verbose:
         if logger is logging:

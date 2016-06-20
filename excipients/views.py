@@ -5,6 +5,7 @@ from flask import(
     abort,
     json,
     render_template,
+    send_from_directory,
     request,
     current_app,
     make_response,
@@ -261,5 +262,7 @@ def convert_to_molfile():
     else:
         return make_response('', 204)
 
-
+@app.route('/robots.txt')
+def static_from_root():
+    return send_from_directory(app.static_folder, request.path[1:])
 

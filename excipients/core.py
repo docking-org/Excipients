@@ -15,7 +15,7 @@ from rdkit.RDLogger import logger, CRITICAL
 
 from . import admin_auth
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='static')
 app.config.from_object('excipients.config')
 app.config.from_pyfile('../excipients.cfg', silent=True)
 app.config.from_pyfile('excipients.cfg', silent=True)

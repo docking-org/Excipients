@@ -98,6 +98,12 @@ KINDS_OF_EXCIPIENTS = RegisterDict()
 
 
 def ExtensibleTableMixin(object):
+    # To share some functionality across many classes, such as a set of common columns,
+    #    some common table options, or other mapped properties, we create a Mixin class.
+    #    From this and primary base class will be inherited.
+
+    # declared_attr decorator is provided so that patterns common
+    # to many classes can be defined as callables
     @declared_attr
     def __tablename__(cls):
         return getattr(cls, '__real_tablename__', cls.__name__.lower())
@@ -188,6 +194,8 @@ class MoleculeMixin(object):
 
     @declared_attr
     def mwt(cls_):
+        # The hybrid provides for an expression that works at both
+        # the Python level as well as at the SQL expression level.
 
         @hybrid_property
         def mwt(self):
@@ -225,6 +233,7 @@ class MoleculeMixin(object):
         def smiles(self):
             return self.structure.as_smiles
 
+        # hybrid property setter
         @smiles.setter
         def smiles(self, value):
             self.structure = coerse_to_mol(value)
@@ -292,8 +301,11 @@ class Excipient(Model):
     deprecated = Column('deprecated', Boolean, default=False, server_default=text('false'), nullable=False)
     raw_data = Column('raw_data', JSONB, nullable=True, default=[], server_default=literal('[]'))
 
+    # the assocation_proxy is applied to the Excipient class to produce a view of the synonym_entries relationship,
+    # which only exposes the string value of .value associated with each ExcipientSynonym object
     synonyms = association_proxy('synonym_entries', 'value')
 
+    #  A lambda used for late bound, which will be evaluated after all mappers have been configured
     molecular_excipient_data = relationship(lambda: MolecularExcipientDataOnly,
                                             primaryjoin=lambda: Excipient.excipient_id
                                                                     == MolecularExcipientDataOnly.excipient_id,
@@ -321,18 +333,24 @@ class Excipient(Model):
               func.to_tsvector('english', name),
               postgresql_using='gist'),
     )
-
+    # mapper configurition in an inheritance relationship
+    # 'polymorphic_on': defines
+    # 'with_polymorphic'='*': joins to all subclass tables
     __mapper_args__ = {
         'polymorphic_on': kind,
         'polymorphic_identity': __register_as__,
         'with_polymorphic': '*'
     }
 
+
+    # in-Python instance level
     @hybrid_property
     def only_of_kind(self):
         return self.kind
 
+    # hybrid_property.expression() separates the SQL expression and Python expression
     @only_of_kind.expression
+
     def only_of_kind(cls):
         return Excipient.kind == cls.__register_as__
 
@@ -366,6 +384,7 @@ class MolecularExcipient(MoleculeMixin, Excipient):
     zinc_sub_ids = Column('zinc_sub_ids', ARRAY(Integer), nullable=True, default=None)
     zinc_cache = Column('zinc_cache', JSONB, nullable=True, default=None)
 
+    # read-only attribute
     @property
     def zinc_substance_data(self):
         if len(self.zinc_sub_ids) == 0:
@@ -378,6 +397,8 @@ class MolecularExcipient(MoleculeMixin, Excipient):
                 return []
         return self.zinc_cache
 
+    # cached_property decorator caches the result of a property call.
+    # The cached result will persist as long a the instance does.
     @cached_property
     def zinc_data(self):
         field_data = {k: [] for k in ExcipientZincData._fields}
@@ -550,7 +571,8 @@ class ExcipientBrand(Model):
     generic_name = Column('generic_name', String(), nullable=True)
     brand_route = Column('brand_route', String(), nullable=True)
     manufacturer = Column('manufacturer', String(), nullable=True)
-
+    # It builds back reference to Excipient table so that
+    # you can access brands data as Excipient.brands
     excipient = relationship(Excipient,
                              primaryjoin=Excipient.excipient_id == excipient_fk,
                              uselist=False,
@@ -630,7 +652,8 @@ def load_substance_data_from_zinc(zinc_ids,
 
 
 def load_data_from_fda(excipient_names, fda_api_base=None, fda_path=DEFAULT_FDA_DRUG_PATH):
-
+    """ this sends get request for a given excipient name to fda website
+        and returns the json result"""
     fda_api_base = fda_api_base or current_app.config.get('FDA_API_BASE', 'https://api.fda.gov')
     fda_url = os.path.join(fda_api_base, fda_path)
     print (fda_url)

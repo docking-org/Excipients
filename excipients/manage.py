@@ -1,5 +1,11 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+"""
+Flask-Script provides support for writing external scripts that belong
+outside the web application itself. Define and add commands that can be
+called from the command line to a Manager instance:
+
+"""
 
 from __future__ import print_function
 import argparse
@@ -110,6 +116,15 @@ def load_excipients(kind, excipients=sys.stdin, check=False):
                 help="Append existing data instead of reloading")
 @manager.option('--verbose', action='store_true', default=False, help="Be noisy")
 def pull_zinc_data(url='http://zinc15.docking.org', ids=None, wipe=True, verbose=False):
+    """
+    pull zinc data from the given url http://zinc15.docking.org for the
+    given set of zinc_ids in a file
+    :param url: zinc database base url
+    :param ids: a file containing ZINC IDs
+    :param wipe:
+    :param verbose:
+    :return:
+    """
     return actions.pull_zinc_data(zinc_api_base=url,
                                   ids_file=ids,
                                   verbose=verbose,
@@ -121,6 +136,10 @@ def pull_zinc_data(url='http://zinc15.docking.org', ids=None, wipe=True, verbose
                 help="Append existing data instead of reloading")
 @manager.option('--verbose', action='store_true', default=False, help="Be noisy")
 def pull_excipient_brand(url='https://api.fda.gov', wipe=True, verbose=False):
+    """
+    pull fda brand data and insert the data into the brand table of excipient database
+
+    """
     return actions.pull_excipient_brand(fda_api_base=url,
                                   verbose=verbose,
                                   wipe=wipe,
