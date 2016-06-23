@@ -88,12 +88,12 @@ def get_excipients(cls, this_request,
 
     elif 'q' in this_request.args and approach in ('name', 'any'):
         q = str(this_request.args['q'])
-        if '&' in q or '|' in q:
-            constraints.append(cls.name.match(q))
-        else:
-            haystack = func.to_tsvector('english', cls.name)
-            needle = func.plainto_tsquery('english', q)
-            constraints.append(haystack.op('@@')(needle))
+        #if '&' in q or '|' in q:
+        #constraints.append(cls.name.match(q))
+        #else:
+        haystack = func.to_tsvector('english', cls.name)
+        needle = func.plainto_tsquery('english', q)
+        constraints.append(haystack.op('@@')(needle))
 
     if 'route' in this_request.args:
         constraints.append(cls.dosages.any(ExcipientDosage.route.match(this_request.args['route'])))
