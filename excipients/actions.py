@@ -227,8 +227,9 @@ def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=log
 
     fda_drug_endpoint = 'drug/label.json'
     excipients = db.session.query(Excipient.excipient_id, Excipient.name).order_by(Excipient.excipient_id)
+    count=0
     for excipient in excipients:
-        query_name = excipient.name
+        query_name = (excipient.name).replace('&','')
         excipient_id= excipient.excipient_id
 
         logger.debug("Retrieving FDA brand data for excipient : {:s}".format(query_name))
@@ -259,8 +260,9 @@ def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=log
                                                      manufacturer=manufacturer)
                     db.session.add(excipient_brand)
                     db.session.commit()
+                    count+=1
                     logger.debug("Added {} for Excipient {}".format(excipient_brand, excipient_id))
-
+    logger.debug("Finished to populate. {} Entries had been inserted".format(count))
 
 
 def annotate_excipients(source, wipe=False, verbose=False, logger=logging):
