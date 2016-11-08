@@ -234,7 +234,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                 <tr>
                                     <th>Route</th>
                                     <th>Formulation</th>
-                                    <th>Potency</th>
+                                    <th>Per Unit Dose</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -242,7 +242,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                     <tr>
                                         <td title="Route" class="col-md-1">{{ dosage.route | title }}</td>
                                         <td title="Formulation">{{ dosage.form | title }}</td>
-                                        <td title="Potency" class="col-md-1">
+                                        <td title="Per Unit Dose">
                                             {% if dosage.potency_amount and dosage.potency_units %}
                                             {{ dosage.pretty_potency_amount }}{{ dosage.potency_units }}
                                             {% endif %}
