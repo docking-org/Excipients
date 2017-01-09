@@ -26,7 +26,9 @@ from .models import (
     ExcipientDosage,
     load_substance_data_from_zinc,
     load_data_from_fda,
-    ExcipientBrand
+    ExcipientBrand,
+    ExcipientFunction,
+    RegulatoryStatus
 )
 
 
@@ -263,6 +265,77 @@ def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=log
                     count+=1
                     logger.debug("Added {} for Excipient {}".format(excipient_brand, excipient_id))
     logger.debug("Finished to populate. {} Entries had been inserted".format(count))
+
+def parse_function_definition(source, wipe=False, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    if wipe:
+        logger.warn("Wiping all excipient function definitions in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(ExcipientFunction).delete()
+        db.session.flush()
+
+    reader = csv.DictReader(source)
+
+    for row in reader:
+
+        function = ExcipientFunction(function_type=row['abbreviation'],
+                                     function_comment=row['definition'])
+
+        db.session.add(function)
+        logger.debug("Entered function definition {} type and {} definition".format(function.function_type,
+                                                                         function.function_comment))
+
+    db.session.commit()
+    logger.debug("Finished to populate the excipients function table")
+
+def load_function_to_excipients_relationship(source, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+
+        with open(source, 'r') as f:
+            for line in f:
+                parts=line.split('-')
+
+
+
+
+
+def parse_status_definition(source, wipe=False, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    if wipe:
+        logger.warn("Wiping all status definitions in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(RegulatoryStatus).delete()
+        db.session.flush()
+
+    reader = csv.DictReader(source)
+
+    for row in reader:
+
+        status = RegulatoryStatus(status_type=row['type'],
+                                     status_comment=row['effect'])
+
+        db.session.add(status)
+        logger.debug("Entered status definition {} type and {} comment".format(status.status_type,
+                                                                         status.status_comment))
+
+    db.session.commit()
+    logger.debug("Finished to populate the excipients regulatory status table")
+
 
 
 def annotate_excipients(source, wipe=False, verbose=False, logger=logging):

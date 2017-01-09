@@ -146,6 +146,62 @@ def pull_excipient_brand(url='https://api.fda.gov', wipe=True, verbose=False):
                                   logger=current_app.logger)
 
 
+@manager.option('function', nargs='?', default='-', type=argparse.FileType('r'), help="Function definition file to load")
+@manager.option('--wipe', action='store_true', default=False, help="Remove all existing function definitions")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def parse_function_definition(function=sys.stdin, wipe=False, verbose=False):
+    """
+    Parse the original function definition file
+    Expected fields: abbreviation, definition
+
+    :param excipients: CSV file or stream to read function definition data from
+    :param wipe: Will wipe all existing data first (not usually needed)
+    :param verbose: Make lots of noise
+    :return:
+    """
+    return actions.parse_function_definition(source=function,
+                                       wipe=wipe,
+                                       verbose=verbose,
+                                       logger=current_app.logger)
+
+
+@manager.option('function', nargs='?', default='-', type=argparse.FileType('r'), help="Function definition file to load")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def load_function_to_excipients_relationship(function=sys.stdin, wipe=False, verbose=False):
+    """
+    Parse the original function definition file
+    Expected fields: abbreviation, definition
+
+    :param excipients: CSV file or stream to read function definition data from
+    :param wipe: Will wipe all existing data first (not usually needed)
+    :param verbose: Make lots of noise
+    :return:
+    """
+    return actions.load_function_to_excipients_relationship(source=function,
+                                       verbose=verbose,
+                                       logger=current_app.logger)
+
+
+
+@manager.option('status', nargs='?', default='-', type=argparse.FileType('r'), help="Status definition file to load")
+@manager.option('--wipe', action='store_true', default=False, help="Remove all existing status definitions")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def parse_status_definition(status=sys.stdin, wipe=False, verbose=False):
+    """
+    Parse the original status definition file
+    Expected fields:
+
+    :param excipients: CSV file or stream to read status definition data from
+    :param wipe: Will wipe all existing data first (not usually needed)
+    :param verbose: Make lots of noise
+    :return:
+    """
+    return actions.parse_status_definition(source=status,
+                                       wipe=wipe,
+                                       verbose=verbose,
+                                       logger=current_app.logger)
+
+
 @manager.option('excipients', nargs='?', default='-', type=argparse.FileType('r'), help="Raw excipients file to annotate")
 @manager.option('--wipe', action='store_true', default=False, help="Remove all existing annotations")
 @manager.option('--verbose', action='store_true', default=False, help="Be noisy")
