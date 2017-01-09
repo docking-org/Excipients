@@ -585,6 +585,50 @@ class ExcipientBrand(Model):
         return self.brand_name
 
 
+
+class ExcipientFunction(Model):
+    __tablename__ = 'function'
+
+    function_id = Column('function_id', Integer, primary_key=True)
+    excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=True)
+    function_type = Column('function_type', String(), index=True, nullable=False)
+    function_comment = Column('function_comment', String(), nullable=False)
+    # It builds back reference to Excipient table so that
+    # you can access functions data as Excipient.functions
+    excipient = relationship(Excipient,
+                             primaryjoin=Excipient.excipient_id == excipient_fk,
+                             uselist=False,
+                             backref=backref('functions',
+                                             uselist=True,
+                                             cascade="save-update, merge, delete, delete-orphan"))
+
+
+    def __str__(self):
+        return self.function_name
+
+
+class RegulatoryStatus(Model):
+    __tablename__ = 'status'
+
+    status_id = Column('status_id', Integer, primary_key=True)
+    excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=True)
+    status_type = Column('status_type', String(), index=True, nullable=False)
+    status_comment = Column('status_comment', String(), nullable=False)
+    # It builds back reference to Excipient table so that
+    # you can access regulatory data as Excipient.status
+    excipient = relationship(Excipient,
+                             primaryjoin=Excipient.excipient_id == excipient_fk,
+                             uselist=False,
+                             backref=backref('status',
+                                             uselist=True,
+                                             cascade="save-update, merge, delete, delete-orphan"))
+
+
+    def __str__(self):
+        return self.function_name
+
+
+
 class ExcipientSynonym(Model):
     __tablename__ = 'synonym'
 
