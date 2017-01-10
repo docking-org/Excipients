@@ -289,6 +289,39 @@ class MoleculeMixin(object):
         return fp
 
 
+class RegulatoryStatus(Model):
+    __tablename__ = 'status'
+
+    status_id = Column('status_id', Integer, primary_key=True)
+    status_type = Column('status_type', String(), index=True, nullable=False)
+    status_comment = Column('status_comment', String(), nullable=False)
+
+
+    def __str__(self):
+        return self.function_name
+
+
+excipient_function_association = db.Table('excipient_function',
+                                          db.Column('excipient_id', ForeignKey('excipient.excipient_id'), nullable=False),
+                                          db.Column('function_id', ForeignKey('function.function_id'), nullable=False),
+                                          db.PrimaryKeyConstraint('excipient_id', 'function_id'))
+
+
+class ExcipientFunction(Model):
+    __tablename__ = 'function'
+
+    function_id = Column('function_id', Integer, primary_key=True)
+    function_type = Column('function_type', String(), index=True, nullable=False)
+    function_comment = Column('function_comment', String(), nullable=False)
+    excipients=relationship('Excipient', secondary=excipient_function_association, backref='functions')
+
+
+
+    def __str__(self):
+        return self.function_type
+
+
+
 class Excipient(Model):
     __tablename__ = 'excipient'
     __register_as__ = 'unresolved'
@@ -300,6 +333,8 @@ class Excipient(Model):
     added = Column('added', DateTime, default=dt.datetime.now, server_default=text('NOW()'), nullable=False)
     deprecated = Column('deprecated', Boolean, default=False, server_default=text('false'), nullable=False)
     raw_data = Column('raw_data', JSONB, nullable=True, default=[], server_default=literal('[]'))
+    #function_fk = Column('function_fk', ForeignKey(ExcipientFunction.function_id), index=True, nullable=True)
+    status_fk = Column('status_fk', ForeignKey(RegulatoryStatus.status_id), index=True, nullable=True)
 
     # the assocation_proxy is applied to the Excipient class to produce a view of the synonym_entries relationship,
     # which only exposes the string value of .value associated with each ExcipientSynonym object
@@ -326,6 +361,21 @@ class Excipient(Model):
                                       backref=backref('base_excipient_data',
                                                       remote_side=excipient_id,
                                                       single_parent=True))
+
+    # function = relationship(ExcipientFunction,
+    #                          primaryjoin=ExcipientFunction.function_id == function_fk,
+    #                          uselist=False,
+    #                          backref=backref('excipients',
+    #                                          uselist=True,
+    #                                          cascade="save-update, merge, delete, delete-orphan"))
+
+    status = relationship(RegulatoryStatus,
+                          primaryjoin=RegulatoryStatus.status_id == status_fk,
+                          uselist=False,
+                          backref=backref('excipients',
+                                          uselist=True,
+                                          cascade="save-update, merge, delete, delete-orphan"
+                          ))
 
 
     __table_args__ = (
@@ -373,6 +423,8 @@ class Excipient(Model):
 
     def __repr__(self):
         return "<Excipient(excipient_id={0.excipient_id!r}, kind={0.kind!r}, name={0.name!r})>".format(self)
+
+
 
 
 class MolecularExcipient(MoleculeMixin, Excipient):
@@ -519,6 +571,9 @@ KINDS_OF_EXCIPIENTS.update({
 })
 
 
+
+
+
 class ExcipientDosage(Model):
     __tablename__ = 'dosage'
 
@@ -583,50 +638,6 @@ class ExcipientBrand(Model):
 
     def __str__(self):
         return self.brand_name
-
-
-
-class ExcipientFunction(Model):
-    __tablename__ = 'function'
-
-    function_id = Column('function_id', Integer, primary_key=True)
-    excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=True)
-    function_type = Column('function_type', String(), index=True, nullable=False)
-    function_comment = Column('function_comment', String(), nullable=False)
-    # It builds back reference to Excipient table so that
-    # you can access functions data as Excipient.functions
-    excipient = relationship(Excipient,
-                             primaryjoin=Excipient.excipient_id == excipient_fk,
-                             uselist=False,
-                             backref=backref('functions',
-                                             uselist=True,
-                                             cascade="save-update, merge, delete, delete-orphan"))
-
-
-    def __str__(self):
-        return self.function_name
-
-
-class RegulatoryStatus(Model):
-    __tablename__ = 'status'
-
-    status_id = Column('status_id', Integer, primary_key=True)
-    excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=True)
-    status_type = Column('status_type', String(), index=True, nullable=False)
-    status_comment = Column('status_comment', String(), nullable=False)
-    # It builds back reference to Excipient table so that
-    # you can access regulatory data as Excipient.status
-    excipient = relationship(Excipient,
-                             primaryjoin=Excipient.excipient_id == excipient_fk,
-                             uselist=False,
-                             backref=backref('status',
-                                             uselist=True,
-                                             cascade="save-update, merge, delete, delete-orphan"))
-
-
-    def __str__(self):
-        return self.function_name
-
 
 
 class ExcipientSynonym(Model):
