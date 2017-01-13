@@ -3,6 +3,7 @@ from collections import defaultdict, OrderedDict
 
 import csv
 import itertools
+from itertools import islice
 import operator
 from decimal import Decimal
 from flask import current_app
@@ -28,9 +29,9 @@ from .models import (
     load_data_from_fda,
     ExcipientBrand,
     ExcipientFunction,
-    RegulatoryStatus
+    RegulatoryStatus,
+    excipient_function_association
 )
-
 
 def init_db():
     logging.warn("Populating the database")
@@ -293,22 +294,6 @@ def parse_function_definition(source, wipe=False, verbose=False, logger=logging)
     db.session.commit()
     logger.debug("Finished to populate the excipients function table")
 
-def load_function_to_excipients_relationship(source, verbose=False, logger=logging):
-    if verbose:
-        if logger is logging:
-            logging.basicConfig(level=logging.DEBUG)
-        else:
-            logger.setLevel(logging.DEBUG)
-
-
-        with open(source, 'r') as f:
-            for line in f:
-                parts=line.split('-')
-
-
-
-
-
 def parse_status_definition(source, wipe=False, verbose=False, logger=logging):
     if verbose:
         if logger is logging:
@@ -336,6 +321,107 @@ def parse_status_definition(source, wipe=False, verbose=False, logger=logging):
     db.session.commit()
     logger.debug("Finished to populate the excipients regulatory status table")
 
+
+def load_color_additives_relationship(source, wipe=False, verbose=False, logger=logging):
+        if verbose:
+            if logger is logging:
+                logging.basicConfig(level=logging.DEBUG)
+            else:
+                logger.setLevel(logging.DEBUG)
+
+        # if wipe:
+        #     logger.warn("Wiping all function and status relations in 3 seconds... Ctrl-C to abort")
+        #     time.sleep(3)
+        #     db.session.query().delete()
+        #     db.session.query().delete()
+        #     db.session.flush()
+
+        function_count = 0
+
+        function = db.session.query(ExcipientFunction).filter(ExcipientFunction.function_type == 'DYE').first()
+        logger.debug('function_id : {}, type: {}'.format(function.function_id, function.function_type))
+        for line in source:
+
+            parts = line.lstrip().split('- ')
+            name = parts[0].split('(')[0].rstrip()
+            name=name.replace('#', 'no. ').replace(' Aluminum', '--Aluminum').upper()
+
+            # token.replace('#', 'no. ').replace(' Aluminum', '--Aluminum').replace(' ', '_').lower()
+
+            excipient = db.session.query(Excipient).filter(Excipient.name == name).first()
+
+
+
+            if excipient is not None:
+                logger.debug('excipient_id : {}, token: {}, and status: {}'.format(excipient.excipient_id, excipient.token,
+                                                                          excipient.status))
+
+                if function is not None:
+                        function.excipients.append(excipient)
+                        function_count += 1
+                        logger.debug(
+                            "Updated Excipient {} , excipient_id {}, with function_type {}".format(excipient.token,
+                                                                                                   excipient.excipient_id,
+                                                                                                   function.function_type))
+
+        db.session.commit()
+        logger.debug("Finished populating the dye relations. Updated {} excipient_function".format(function_count))
+
+
+def load_function_and_status_relationship(source, wipe=False, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    # if wipe:
+    #     logger.warn("Wiping all function and status relations in 3 seconds... Ctrl-C to abort")
+    #     time.sleep(3)
+    #     db.session.query().delete()
+    #     db.session.query().delete()
+    #     db.session.flush()
+
+
+    function_count = 0
+    status_count = 0
+    for line in source:
+            type_list = []
+            parts = line.lstrip().split('-')
+            name = parts[0].split('(')[0].rstrip()
+            token = name.replace(' ','_').replace('-','_').lower()
+            excipient = db.session.query(Excipient).filter(Excipient.token == token).first()
+
+            if excipient is not None:
+                logger.debug('************* excipient: {}, {}, {}'.format(excipient.excipient_id, excipient.token, excipient.status))
+
+                for part in islice(parts, 1, None):
+                    words = part.split()
+                    for word in words:
+                        if word.isupper():
+                            types = word.replace(',', '').split('/')
+                            for type in types:
+                                type_list.append(type)
+                if type_list is None:
+                    continue
+                for type in type_list:
+                    print (type)
+                    function_type=ExcipientFunction.query.filter_by(function_type=type).first()
+                    if function_type is not None:
+                        function_type.excipients.append(excipient)
+                        function_count+=1
+                        logger.debug("Updated Excipient {} , excipient_id {}, with function_type {}".format(excipient.token, excipient.excipient_id,function_type.function_type))
+
+                    else:
+                        status_type = RegulatoryStatus.query.filter_by(status_type=type).first()
+                        if status_type is not None:
+                            excipient.status_fk=status_type.status_id
+                            status_count += 1
+                            logger.debug("Updated Excipient {} with status_type {}".format(excipient.token, status_type.status_type))
+
+
+    db.session.commit()
+    logger.debug("Finished populating the function and status data with function_relation {} and status_relation {}".format(function_count, status_count))
 
 
 def annotate_excipients(source, wipe=False, verbose=False, logger=logging):

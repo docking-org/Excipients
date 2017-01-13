@@ -298,7 +298,7 @@ class RegulatoryStatus(Model):
 
 
     def __str__(self):
-        return self.function_name
+        return self.status_type
 
 
 excipient_function_association = db.Table('excipient_function',
@@ -362,16 +362,11 @@ class Excipient(Model):
                                                       remote_side=excipient_id,
                                                       single_parent=True))
 
-    # function = relationship(ExcipientFunction,
-    #                          primaryjoin=ExcipientFunction.function_id == function_fk,
-    #                          uselist=False,
-    #                          backref=backref('excipients',
-    #                                          uselist=True,
-    #                                          cascade="save-update, merge, delete, delete-orphan"))
+
 
     status = relationship(RegulatoryStatus,
                           primaryjoin=RegulatoryStatus.status_id == status_fk,
-                          uselist=False,
+                          uselist=True,
                           backref=backref('excipients',
                                           uselist=True,
                                           cascade="save-update, merge, delete, delete-orphan"

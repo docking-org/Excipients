@@ -165,9 +165,10 @@ def parse_function_definition(function=sys.stdin, wipe=False, verbose=False):
                                        logger=current_app.logger)
 
 
-@manager.option('function', nargs='?', default='-', type=argparse.FileType('r'), help="Function definition file to load")
+@manager.option('relation', nargs='?', default='-', type=argparse.FileType('r'), help="Food additives file to load")
+@manager.option('--wipe', action='store_true', default=False, help="Remove all existing status definitions")
 @manager.option('--verbose', action='store_true', default=False, help="Be noisy")
-def load_function_to_excipients_relationship(function=sys.stdin, wipe=False, verbose=False):
+def load_function_and_status_relationship(relation=sys.stdin, wipe=False, verbose=False):
     """
     Parse the original function definition file
     Expected fields: abbreviation, definition
@@ -177,10 +178,29 @@ def load_function_to_excipients_relationship(function=sys.stdin, wipe=False, ver
     :param verbose: Make lots of noise
     :return:
     """
-    return actions.load_function_to_excipients_relationship(source=function,
+    return actions.load_function_and_status_relationship(source=relation,
+                                       wipe=wipe,
                                        verbose=verbose,
                                        logger=current_app.logger)
 
+
+@manager.option('relation', nargs='?', default='-', type=argparse.FileType('r'), help="Color additives file to load")
+@manager.option('--wipe', action='store_true', default=False, help="Remove all existing status definitions")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def load_color_additives_relationship(relation=sys.stdin, wipe=False, verbose=False):
+    """
+    Parse the original function definition file
+    Expected fields: abbreviation, definition
+
+    :param excipients: CSV file or stream to read function definition data from
+    :param wipe: Will wipe all existing data first (not usually needed)
+    :param verbose: Make lots of noise
+    :return:
+    """
+    return actions.load_color_additives_relationship(source=relation,
+                                       wipe=wipe,
+                                       verbose=verbose,
+                                       logger=current_app.logger)
 
 
 @manager.option('status', nargs='?', default='-', type=argparse.FileType('r'), help="Status definition file to load")

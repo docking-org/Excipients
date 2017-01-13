@@ -194,6 +194,60 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     </div>
                 </div>
 
+
+                <div class="panel panel-default unloaded" id="products-wrapper">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Functions of {{ excipient.name | title }}</h3>
+                    </div>
+                    {% if excipient.functions %}
+
+                    <table class="table panel-data">
+{#                        <thead>#}
+{#                            <tr>#}
+{#                                <th class="col-md-6">Function</th>#}
+{##}
+{#                            </tr>#}
+{#                        </thead>#}
+                        <tbody>
+                             {% for function in excipient.functions %}
+                                    <tr>
+                                        <td title="Function" class="col-md-6">{{ function.function_type | title }} - {{ function.function_comment}} </td>
+                                    </tr>
+                             {% endfor %}
+                        </tbody>
+                    </table>
+{#                    <div class="panel-footer">#}
+{#                        <small>Data provided by <a href="https://open.fda.gov" title="OpenFDA">OpenFDA</a></small>#}
+{#                    </div>#}
+                    {% endif %}
+                </div>
+
+                <div class="panel panel-default unloaded" id="products-wrapper">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Regulatory Status of {{ excipient.name | title }} </h3>
+                    </div>
+                    {% if excipient.status %}
+                    <table class="table panel-data">
+{#                        <thead>#}
+{#                            <tr>#}
+{#                                <th class="col-md-6">Status</th>#}
+{##}
+{#                            </tr>#}
+{#                        </thead>#}
+                        <tbody>
+                             {% for status in excipient.status %}
+                                    <tr>
+                                        <td title="Status" class="col-md-6">{{ status.status_type | title }} - {{ status.status_comment}}  </td>
+                                    </tr>
+                             {% endfor %}
+                        </tbody>
+                    </table>
+{#                    <div class="panel-footer">#}
+{#                        <small>Data provided by <a href="https://open.fda.gov" title="OpenFDA">OpenFDA</a></small>#}
+{#                    </div>#}
+                    {% endif %}
+                </div>
+
                 <div class="panel panel-default unloaded" id="products-wrapper">
                     <div class="panel-heading">
                         <h3 class="panel-title">Products Using {{ excipient.name | title }}</h3>
