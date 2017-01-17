@@ -7,6 +7,7 @@ import os
 import itertools
 import operator
 import datetime as dt
+import logging
 from decimal import Decimal
 import requests
 from requests import HTTPError
@@ -701,7 +702,36 @@ def load_substance_data_from_zinc(zinc_ids,
     return zinc_data, zinc_response
 
 
-def load_data_from_fda(excipient_names, fda_api_base=None, fda_path=DEFAULT_FDA_DRUG_PATH):
+def populate_brand_table(fda_json_data, excipient_id, count, logger=logging):
+    fda_results = fda_json_data['results']
+    for index, result in enumerate(fda_results):
+        brand = generic = route = manufacturer = None
+        if result['openfda']:
+            if result['openfda'].get('brand_name', None):
+                brand = result['openfda'].get('brand_name', None)[0]
+            if result['openfda'].get('generic_name', None):
+                generic = result['openfda'].get('generic_name', None)[0]
+            if result['openfda'].get('route', None):
+                route = result['openfda'].get('route', None)[0]
+            if result['openfda'].get('manufacturer_name', None):
+                manufacturer = result['openfda'].get('manufacturer_name', None)[0]
+
+        if brand or generic or route or manufacturer:
+            excipient_brand = ExcipientBrand(excipient_fk=excipient_id,
+                                             brand_name=brand,
+                                             generic_name=generic,
+                                             brand_route=route,
+                                             manufacturer=manufacturer)
+            db.session.add(excipient_brand)
+            count += 1
+            logger.debug("Added {} for Excipient {}".format(excipient_brand, excipient_id))
+
+    db.session.commit()
+    return count
+
+
+
+def load_data_from_fda(excipient_names, skip=0, fda_api_base=None, fda_path=DEFAULT_FDA_DRUG_PATH):
     """ this sends get request for a given excipient name to fda website
         and returns the json result"""
     fda_api_base = fda_api_base or current_app.config.get('FDA_API_BASE', 'https://api.fda.gov')
@@ -715,10 +745,13 @@ def load_data_from_fda(excipient_names, fda_api_base=None, fda_path=DEFAULT_FDA_
                                      },
                                      params={
                                          'limit': 100,
+                                         'skip': skip,
                                          'search': 'effective_time:[19600101 TO 20160106] AND inactive_ingredient:"' + excipient_names + '"'.replace(' ', '+')
                                     })
         fda_response.raise_for_status()
         fda_json_data = fda_response.json()
+
+
     except HTTPError as e:
         fda_json_data = None
 

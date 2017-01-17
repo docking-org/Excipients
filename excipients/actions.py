@@ -26,6 +26,7 @@ from .models import (
     ExcipientSynonym,
     ExcipientDosage,
     load_substance_data_from_zinc,
+    populate_brand_table,
     load_data_from_fda,
     ExcipientBrand,
     ExcipientFunction,
@@ -228,44 +229,67 @@ def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=log
             request_logger = logging.getLogger("requests.packages.urllib3")
             request_logger.setLevel(logging.DEBUG)
 
+    if wipe:
+        logger.warn("Wiping all brand data in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(ExcipientBrand).delete()
+        db.session.flush()
+
     fda_drug_endpoint = 'drug/label.json'
     excipients = db.session.query(Excipient.excipient_id, Excipient.name).order_by(Excipient.excipient_id)
-    count=0
+    total=0
+    count = 0
     for excipient in excipients:
         query_name = (excipient.name).replace('&','')
         excipient_id= excipient.excipient_id
 
         logger.debug("Retrieving FDA brand data for excipient : {:s}".format(query_name))
-        fda_json_data, fda_brand_download = load_data_from_fda(query_name, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+
+        repeat = 0
+        remainder = 0
+        skip = 0
+        fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=0, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
         if fda_json_data is None:
             logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
             logger.debug(fda_brand_download.text)
             continue
         else:
-            fda_results=fda_json_data['results']
-            for index, result in enumerate(fda_results):
-                brand=generic=route=manufacturer = None
-                if result['openfda']:
-                    if result['openfda'].get('brand_name', None):
-                        brand=result['openfda'].get('brand_name', None)[0]
-                    if result['openfda'].get('generic_name', None):
-                        generic=result['openfda'].get('generic_name', None)[0]
-                    if result['openfda'].get('route', None):
-                        route = result['openfda'].get('route', None)[0]
-                    if result['openfda'].get('manufacturer_name', None):
-                        manufacturer = result['openfda'].get('manufacturer_name', None)[0]
+            meta = fda_json_data['meta']
+            if meta['results']:
+                total = meta['results']['total']
+                limit = meta['results']['limit']
 
-                if brand or generic or route or manufacturer:
-                    excipient_brand = ExcipientBrand(excipient_fk=excipient_id,
-                                                     brand_name=brand,
-                                                     generic_name=generic,
-                                                     brand_route=route,
-                                                     manufacturer=manufacturer)
-                    db.session.add(excipient_brand)
-                    db.session.commit()
-                    count+=1
-                    logger.debug("Added {} for Excipient {}".format(excipient_brand, excipient_id))
+                if total > limit:
+                    repeat = total / limit - 1
+                    remainder = total % limit
+
+            count = populate_brand_table(fda_json_data, excipient_id, count, logger=logging)
+            total += count
+        for i in xrange(repeat):
+            skip += 100
+            fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+            if fda_json_data is None:
+                logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
+                logger.debug(fda_brand_download.text)
+                continue
+            else:
+                count = populate_brand_table(fda_json_data, excipient_id, count, logger=logging)
+                total += count
+        if remainder:
+            skip += 100
+            fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+            if fda_json_data is None:
+                logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
+                logger.debug(fda_brand_download.text)
+                continue
+            else:
+                count = populate_brand_table(fda_json_data, excipient_id, count, logger=logging)
+                total += count
+
     logger.debug("Finished to populate. {} Entries had been inserted".format(count))
+
+
+
 
 def parse_function_definition(source, wipe=False, verbose=False, logger=logging):
     if verbose:
