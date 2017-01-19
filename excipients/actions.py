@@ -26,12 +26,13 @@ from .models import (
     ExcipientSynonym,
     ExcipientDosage,
     load_substance_data_from_zinc,
-    populate_brand_table,
+    populate_brand_and_substance_table,
     load_data_from_fda,
-    ExcipientBrand,
+    Brand,
     ExcipientFunction,
     RegulatoryStatus,
-    excipient_function_association
+    Substance,
+
 )
 
 def init_db():
@@ -216,7 +217,7 @@ def pull_zinc_data(zinc_api_base=None,
 
 
 
-def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=logging):
+def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, logger=logging):
     """ pulls brand data, generic_name, route and manufacturer data from fda website
         for all excipients name from excipients database.
         It then inserts the data in Brand table of Excipient database"""
@@ -228,25 +229,27 @@ def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=log
             logger.setLevel(logging.DEBUG)
             request_logger = logging.getLogger("requests.packages.urllib3")
             request_logger.setLevel(logging.DEBUG)
-
-    if wipe:
-        logger.warn("Wiping all brand data in 3 seconds... Ctrl-C to abort")
-        time.sleep(3)
-        db.session.query(ExcipientBrand).delete()
-        db.session.flush()
+    #
+    # if wipe:
+    #     logger.warn("Wiping all brand data in 3 seconds... Ctrl-C to abort")
+    #     time.sleep(3)
+    #     db.session.query(Brand).delete()
+    #     db.session.flush()
+    #     db.session.query(Substance).delete()
+    #     db.session.flush()
 
     fda_drug_endpoint = 'drug/label.json'
     excipients = db.session.query(Excipient.excipient_id, Excipient.name).order_by(Excipient.excipient_id)
-    total=0
-    count = 0
+    total_brand, total_substance, total_brand_excipient, total_substance_brand  = 0, 0, 0, 0
+    count_brand, count_substance, count_substance_brand, count_brand_excipient = 0, 0, 0, 0
+
     for excipient in excipients:
         query_name = (excipient.name).replace('&','')
         excipient_id= excipient.excipient_id
 
         logger.debug("Retrieving FDA brand data for excipient : {:s}".format(query_name))
 
-        repeat = 0
-        remainder = 0
+        repeat, remainder = 0, 0
         skip = 0
         fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=0, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
         if fda_json_data is None:
@@ -263,8 +266,9 @@ def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=log
                     repeat = total / limit - 1
                     remainder = total % limit
 
-            count = populate_brand_table(fda_json_data, excipient_id, count, logger=logging)
-            total += count
+            count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging)
+            total_brand += count_brand
+            total_substance += count_substance
         for i in xrange(repeat):
             skip += 100
             fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
@@ -273,8 +277,9 @@ def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=log
                 logger.debug(fda_brand_download.text)
                 continue
             else:
-                count = populate_brand_table(fda_json_data, excipient_id, count, logger=logging)
-                total += count
+                count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging)
+                total_brand += count_brand
+                total_substance += count_substance
         if remainder:
             skip += 100
             fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
@@ -283,10 +288,16 @@ def pull_excipient_brand(fda_api_base=None, wipe=True, verbose=False, logger=log
                 logger.debug(fda_brand_download.text)
                 continue
             else:
-                count = populate_brand_table(fda_json_data, excipient_id, count, logger=logging)
-                total += count
+                count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging)
+                total_brand += count_brand
+                total_substance += count_substance
 
-    logger.debug("Finished to populate. {} Entries had been inserted".format(count))
+    db.session.commit()
+    logger.debug("Finished to populate brand table. {} Entries had been inserted".format(count_brand))
+    logger.debug("Finished to populate substance table. {} Entries had been inserted".format(count_substance))
+    logger.debug("Finished to populate brand_excipient relationship table. {} Entries had been inserted".format(count_brand_excipient))
+    logger.debug("Finished to populate substance_brand relationship table. {} Entries had been inserted".format(count_substance_brand))
+
 
 
 
