@@ -123,8 +123,9 @@ var loadProductInfo = function(excipient, target) {
 var loadUsageChart = function (excipient, target) {
     var fdaUrl = "https://api.fda.gov/drug/label.json",
         params = {
+	    'api_key': 'JJfcHf0nJdi2g4qtXZUNeN9pysKFI7XEoppAvzx0',	
             'count': 'effective_time',
-            'search': 'effective_time:[19600101 TO 20160106] AND inactive_ingredient:"' + excipient.name + '"'.replace(' ', '+')
+            'search': 'effective_time:[19600101 TO 20170120] AND "' + excipient.name + '"'.replace(' ', '+')
         };
 
     jQuery.getJSON(fdaUrl, params, function (response) {

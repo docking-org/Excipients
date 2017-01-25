@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from collections import defaultdict
 
 from rdalchemy.rdalchemy import tanimoto_threshold
 from flask import(
@@ -26,6 +27,8 @@ from .models import (
     NonExcipient,
     ExcipientDosage,
     MoleculeMixin,
+    Brand,
+    Substance
 )
 from .actions import (
     find_similar_in_zinc,
@@ -216,8 +219,31 @@ def excipient_detail(token):
     excipient = db.session.query(Excipient).filter(Excipient.token == token).first()
     if excipient is None:
         raise abort(404)
+
+    brands = excipient.brands
+    brand_ids=[]
+
+    for brand in brands:
+        brand_ids.append(brand.brand_id)
+
+    substances = db.session.query(Substance.substance_id, Substance.substance_name, Brand.brand_id, Brand.brand_name, Excipient.excipient_id).\
+    join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id.in_(brand_ids)).filter(Excipient.excipient_id==excipient.excipient_id).all()
+
+    substance_dict = dict()
+    brand_dict = defaultdict(list)
+
+    if substances is not None:
+        for substance in substances:
+            if str(substance.substance_name) not in substance_dict:
+                substance_dict[str(substance.substance_name)] = [x.strip() for x in substance.substance_name.split(',')]
+            brand_dict[str(substance.substance_name)].append(str(substance.brand_name))
+
+    if excipient is None:
+        raise abort(404)
     return render_template('excipients/detail.html',
-                           excipient=excipient)
+                           excipient=excipient,
+                           brand_dict=brand_dict,
+                           substance_dict=substance_dict)
 
 
 # TODO: The meat of these should be moved to actions

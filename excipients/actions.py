@@ -239,7 +239,7 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
     #     db.session.flush()
 
     fda_drug_endpoint = 'drug/label.json'
-    excipients = db.session.query(Excipient.excipient_id, Excipient.name).order_by(Excipient.excipient_id)
+    excipients = db.session.query(Excipient.excipient_id, Excipient.name).filter(Excipient.excipient_id > 200).order_by(Excipient.excipient_id)
     total_brand, total_substance, total_brand_excipient, total_substance_brand  = 0, 0, 0, 0
     count_brand, count_substance, count_substance_brand, count_brand_excipient = 0, 0, 0, 0
 
@@ -262,6 +262,8 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
                 total = meta['results']['total']
                 limit = meta['results']['limit']
 
+                if total > 500 :
+                    total = 500
                 if total > limit:
                     repeat = total / limit - 1
                     remainder = total % limit
@@ -269,6 +271,9 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
             count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging)
             total_brand += count_brand
             total_substance += count_substance
+            total_brand_excipient += count_brand_excipient
+            total_substance_brand += count_substance_brand
+
         for i in xrange(repeat):
             skip += 100
             fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
@@ -280,6 +285,9 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
                 count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging)
                 total_brand += count_brand
                 total_substance += count_substance
+                total_brand_excipient += count_brand_excipient
+                total_substance_brand += count_substance_brand
+
         if remainder:
             skip += 100
             fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
@@ -291,15 +299,15 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
                 count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging)
                 total_brand += count_brand
                 total_substance += count_substance
+                total_brand_excipient += count_brand_excipient
+                total_substance_brand += count_substance_brand
+
 
     db.session.commit()
-    logger.debug("Finished to populate brand table. {} Entries had been inserted".format(count_brand))
-    logger.debug("Finished to populate substance table. {} Entries had been inserted".format(count_substance))
-    logger.debug("Finished to populate brand_excipient relationship table. {} Entries had been inserted".format(count_brand_excipient))
-    logger.debug("Finished to populate substance_brand relationship table. {} Entries had been inserted".format(count_substance_brand))
-
-
-
+    logger.debug("Finished to populate brand table. {} Entries had been inserted".format(total_brand))
+    logger.debug("Finished to populate substance table. {} Entries had been inserted".format(total_substance))
+    logger.debug("Finished to populate brand_excipient relationship table. {} Entries had been inserted".format(total_brand_excipient))
+    logger.debug("Finished to populate substance_brand relationship table. {} Entries had been inserted".format(total_substance_brand))
 
 
 def parse_function_definition(source, wipe=False, verbose=False, logger=logging):
