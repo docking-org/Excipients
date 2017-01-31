@@ -17,9 +17,17 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             {{  excipient.name }}
                         </a>
                     </h1>
+		    <div class='panel-body'>	
                     <h3>
                         {{ excipient.kind.replace('excipient', '').replace('-', '') | title }} Excipient
                     </h3>
+		    <span>
+           		 <a href="{{ url_for('.excipient_detail', token=excipient.token, download='tsv') }}" title="Download All">
+               		 <i class="glyphicon glyphicon-download-alt"><span class="sr-only">Download</span></i>
+           		 </a>
+       		    </span>
+		    </div>	
+
                 </div>
                 {% if excipient.smiles %}
                 <div>

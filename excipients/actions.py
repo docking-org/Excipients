@@ -389,11 +389,7 @@ def load_color_additives_relationship(source, wipe=False, verbose=False, logger=
             name = parts[0].split('(')[0].rstrip()
             name=name.replace('#', 'no. ').replace(' Aluminum', '--Aluminum').upper()
 
-            # token.replace('#', 'no. ').replace(' Aluminum', '--Aluminum').replace(' ', '_').lower()
-
             excipient = db.session.query(Excipient).filter(Excipient.name == name).first()
-
-
 
             if excipient is not None:
                 logger.debug('excipient_id : {}, token: {}, and status: {}'.format(excipient.excipient_id, excipient.token,
@@ -607,6 +603,49 @@ def write_excipients_to_records(excipients):
         unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
 
         dosages = excipient.dosages
+        if dosages:
+            for dosage in excipient.dosages:
+                yield OrderedDict([
+                    ('smiles', smiles),
+                    ('name', name),
+                    ('cas', cas),
+                    ('unii', unii),
+                    ('zinc', zinc),
+                    ('route', dosage.route),
+                    ('form', dosage.form),
+                    ('potency_amount', dosage.potency_amount),
+                    ('potency_units', dosage.potency_units),
+                    ('status', status),
+                ])
+        else:
+            yield OrderedDict([
+                ('smiles', smiles),
+                ('name', name),
+                ('cas', cas),
+                ('unii', unii),
+                ('zinc', zinc),
+                ('route', ''),
+                ('form', ''),
+                ('potency_amount', ''),
+                ('potency_units', ''),
+                ('status', status),
+            ])
+
+
+def write_excipient_details_to_record(excipient, brand_dict, substance_dict):
+    # smiles, name, route, form, cas, unii, potency_amount, potency_unit
+
+        name = excipient.name
+        status = 'deprecated' if excipient.deprecated else 'current'
+
+        smiles  = getattr(excipient, 'smiles', '')
+        zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
+
+        cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
+        unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
+
+
+
         if dosages:
             for dosage in excipient.dosages:
                 yield OrderedDict([

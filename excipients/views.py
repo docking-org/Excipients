@@ -33,6 +33,7 @@ from .models import (
 from .actions import (
     find_similar_in_zinc,
     write_excipients_to_records,
+    write_excipient_details_to_record
 )
 from .helpers import (
     draw_mol,
@@ -217,17 +218,20 @@ def unused_excipients_list():
 @app.route('/excipients/<token>/')
 def excipient_detail(token):
     excipient = db.session.query(Excipient).filter(Excipient.token == token).first()
+
     if excipient is None:
         raise abort(404)
 
     brands = excipient.brands
-    brand_ids=[]
+    brand_ids = []
 
     for brand in brands:
         brand_ids.append(brand.brand_id)
 
-    substances = db.session.query(Substance.substance_id, Substance.substance_name, Brand.brand_id, Brand.brand_name, Excipient.excipient_id).\
-    join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id.in_(brand_ids)).filter(Excipient.excipient_id==excipient.excipient_id).all()
+    substances = db.session.query(Substance.substance_id, Substance.substance_name, Brand.brand_id, Brand.brand_name,
+                                  Excipient.excipient_id). \
+        join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id.in_(brand_ids)).filter(
+        Excipient.excipient_id == excipient.excipient_id).all()
 
     substance_dict = dict()
     brand_dict = defaultdict(list)
@@ -238,12 +242,20 @@ def excipient_detail(token):
                 substance_dict[str(substance.substance_name)] = [x.strip() for x in substance.substance_name.split(',')]
             brand_dict[str(substance.substance_name)].append(str(substance.brand_name))
 
-    if excipient is None:
-        raise abort(404)
-    return render_template('excipients/detail.html',
-                           excipient=excipient,
-                           brand_dict=brand_dict,
-                           substance_dict=substance_dict)
+    if 'download' not in request.args:
+
+        return render_template('excipients/detail.html',
+                               excipient=excipient,
+                               brand_dict=brand_dict,
+                               substance_dict=substance_dict)
+
+    elif request.args['download'] in ('xls', 'xlsx', 'csv', 'tsv', 'ods'):
+        records = list(write_excipient_details_to_record(excipient, substances, brand_dict))  # This is stupid
+        response = excel.make_response_from_records(records, request.args['download'])
+        response.headers['Content-Disposition'] = 'attachment; filename=excipients.{}'.format(request.args['download'])
+        return response
+    else:
+        pass
 
 
 # TODO: The meat of these should be moved to actions
