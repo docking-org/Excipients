@@ -223,24 +223,27 @@ def excipient_detail(token):
         raise abort(404)
 
     brands = excipient.brands
-    brand_ids = []
-
-    for brand in brands:
-        brand_ids.append(brand.brand_id)
-
-    substances = db.session.query(Substance.substance_id, Substance.substance_name, Brand.brand_id, Brand.brand_name,
-                                  Excipient.excipient_id). \
-        join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id.in_(brand_ids)).filter(
-        Excipient.excipient_id == excipient.excipient_id).all()
-
     substance_dict = dict()
     brand_dict = defaultdict(list)
 
-    if substances is not None:
-        for substance in substances:
-            if str(substance.substance_name) not in substance_dict:
-                substance_dict[str(substance.substance_name)] = [x.strip() for x in substance.substance_name.split(',')]
-            brand_dict[str(substance.substance_name)].append(str(substance.brand_name))
+
+    for brand in brands:
+
+        substances = db.session.query(Substance.substance_id, Substance.substance_name, Brand.brand_id, Brand.brand_name,
+                                      Excipient.excipient_id). \
+            join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id==brand.brand_id).filter(
+            Excipient.excipient_id == excipient.excipient_id).all()
+        if substances is not None:
+
+            substance_list = []
+            for substance in substances:
+                substance_list.append(str(substance.substance_name))
+            substance_name = ','.join(substance_list)
+            if substance_name not in substance_dict:
+                substance_dict[substance_name] = substance_list
+            brand_dict[substance_name].append(str(brand.brand_name))
+
+
 
     if 'download' not in request.args:
 

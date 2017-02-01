@@ -229,17 +229,18 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
             logger.setLevel(logging.DEBUG)
             request_logger = logging.getLogger("requests.packages.urllib3")
             request_logger.setLevel(logging.DEBUG)
-    #
-    # if wipe:
-    #     logger.warn("Wiping all brand data in 3 seconds... Ctrl-C to abort")
-    #     time.sleep(3)
-    #     db.session.query(Brand).delete()
-    #     db.session.flush()
-    #     db.session.query(Substance).delete()
-    #     db.session.flush()
+
+    if wipe:
+        logger.warn("Wiping all brand data in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(Brand).delete()
+        db.session.query(Substance).delete()
+        db.session.flush()
 
     fda_drug_endpoint = 'drug/label.json'
-    excipients = db.session.query(Excipient.excipient_id, Excipient.name).filter(Excipient.excipient_id > 200).order_by(Excipient.excipient_id)
+    # excipients = db.session.query(Excipient.excipient_id, Excipient.name).filter(Excipient.excipient_id > 200).order_by(Excipient.excipient_id)
+    excipients = db.session.query(Excipient.excipient_id, Excipient.name).order_by(Excipient.excipient_id)
+
     total_brand, total_substance, total_brand_excipient, total_substance_brand  = 0, 0, 0, 0
     count_brand, count_substance, count_substance_brand, count_brand_excipient = 0, 0, 0, 0
 
