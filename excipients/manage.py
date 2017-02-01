@@ -242,7 +242,8 @@ def annotate_excipients(excipients=sys.stdin, wipe=False, verbose=False):
 
 
 @manager.option('-o', '--output', type=argparse.FileType('w'), help="Output destination [default: stdout]")
-def dump_excipients(output=sys.stdout):
+@manager.option('--name', action="store_true", default=False, help="include only the excipient names")
+def dump_excipients(output=sys.stdout, name=False):
     """
     Dump excipients to TSV file (note: this does NOT save all data in the database)
     :param output: File objec to write excipients to
@@ -251,13 +252,14 @@ def dump_excipients(output=sys.stdout):
     excipients = db.session.query(Excipient)\
                         .with_polymorphic([Excipient, MolecularExcipient, NonExcipient])\
                         .yield_per(100)
-    records = actions.write_excipients_to_records(excipients)
+    records = actions.write_excipients_to_records(excipients, name)
     first = next(records, None)
 
     if first:
         print('\t'.join(first.keys()), file=output)
         for record in itertools.chain([first], records):
             print('\t'.join(record.values()), file=output)
+
 
 
 manager.add_command('server', Server(port=app.config.get('PORT', 8099), host='0.0.0.0'))

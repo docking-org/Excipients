@@ -591,46 +591,57 @@ def _grouper(iterable, n, fillvalue=None):
     return itertools.izip_longest(fillvalue=fillvalue, *args)
 
 
-def write_excipients_to_records(excipients):
+def write_excipients_to_records(excipients, name=False):
     # smiles, name, route, form, cas, unii, potency_amount, potency_unit
+
     for excipient in excipients:
-        name = excipient.name
-        status = 'deprecated' if excipient.deprecated else 'current'
+        if name:
+            name = excipient.name
 
-        smiles  = getattr(excipient, 'smiles', '')
-        zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
+            yield OrderedDict([
+                ('name', name)
+            ])
+        else:
 
-        cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
-        unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
+            name = excipient.name
+            status = 'deprecated' if excipient.deprecated else 'current'
 
-        dosages = excipient.dosages
-        if dosages:
-            for dosage in excipient.dosages:
+            smiles  = getattr(excipient, 'smiles', '')
+            zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
+
+            cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
+            unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
+
+            dosages = excipient.dosages
+
+
+            if dosages:
+                for dosage in excipient.dosages:
+                    yield OrderedDict([
+                        ('smiles', smiles),
+                        ('name', name),
+                        ('cas', cas),
+                        ('unii', unii),
+                        ('zinc', zinc),
+                        ('route', dosage.route),
+                        ('form', dosage.form),
+                        ('potency_amount', dosage.potency_amount),
+                        ('potency_units', dosage.potency_units),
+                        ('status', status),
+                    ])
+            else:
                 yield OrderedDict([
                     ('smiles', smiles),
                     ('name', name),
                     ('cas', cas),
                     ('unii', unii),
                     ('zinc', zinc),
-                    ('route', dosage.route),
-                    ('form', dosage.form),
-                    ('potency_amount', dosage.potency_amount),
-                    ('potency_units', dosage.potency_units),
+                    ('route', ''),
+                    ('form', ''),
+                    ('potency_amount', ''),
+                    ('potency_units', ''),
                     ('status', status),
                 ])
-        else:
-            yield OrderedDict([
-                ('smiles', smiles),
-                ('name', name),
-                ('cas', cas),
-                ('unii', unii),
-                ('zinc', zinc),
-                ('route', ''),
-                ('form', ''),
-                ('potency_amount', ''),
-                ('potency_units', ''),
-                ('status', status),
-            ])
 
 
 def write_excipient_details_to_record(excipient, brand_dict, substance_dict):
