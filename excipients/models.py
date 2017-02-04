@@ -740,6 +740,32 @@ def load_substance_data_from_zinc(zinc_ids,
     return zinc_data, zinc_response
 
 
+def load_zincids_for_substances(substance_names=None,
+                                      zinc_api_base=None,
+                                      zinc_path=DEFAULT_ZINC_SUBSTANCE_PATH
+                                      ):
+
+
+    zinc_api_base = zinc_api_base or current_app.config.get('ZINC_SIMILARITY_API_BASE', 'http://zinc15.docking.org')
+    zinc_url = os.path.join(zinc_api_base, zinc_path)
+    zinc_fields = ['names', 'sub_id', 'smiles']
+    print(zinc_url)
+
+    zinc_response = requests.get(zinc_url,
+                                 headers={
+                                     'Accept': 'application/json',
+                                 },
+                                 params={
+                                     'output_fields': zinc_fields,
+                                     'names-in': substance_names
+                                 })
+    try:
+        zinc_data = zinc_response.json()
+    except ValueError:
+        zinc_data = None
+    return zinc_data, zinc_response
+
+
 def populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging):
     fda_results = fda_json_data['results']
     excipient = db.session.query(Excipient).filter(Excipient.excipient_id==excipient_id).first()

@@ -21,11 +21,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     <h3>
                         {{ excipient.kind.replace('excipient', '').replace('-', '') | title }} Excipient
                     </h3>
-		    <span>
-           		 <a href="{{ url_for('.excipient_detail', token=excipient.token, download='tsv') }}" title="Download All">
-               		 <i class="glyphicon glyphicon-download-alt"><span class="sr-only">Download</span></i>
-           		 </a>
-       		    </span>
+
 		    </div>	
 
                 </div>
@@ -250,7 +246,18 @@ CERSI Excipients Browser - {{ excipient.name | e }}
 
                 <div class="panel panel-default panel-scrollable" id="products-wrapper">
                     <div class="panel-heading">
-                        <h3 class="panel-title">Products Using {{ excipient.name | title }}</h3>
+                        <table class="table-condensed">
+                            <tr>
+                                <td>
+                                    <h3 class="panel-title">Products Using {{ excipient.name | title }}</h3>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('.excipient_detail', token=excipient.token, download='tsv') }}" title="Download Substances">
+               		                    <i class="glyphicon glyphicon-download-alt"><span class="sr-only">Download</span></i>
+           		                    </a>
+                                </td>
+                            </tr>
+                        </table>
                     </div>
                     {% if substance_dict %}
                     <table class="table panel-data">

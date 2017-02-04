@@ -219,6 +219,7 @@ def unused_excipients_list():
 def excipient_detail(token):
     excipient = db.session.query(Excipient).filter(Excipient.token == token).first()
 
+
     if excipient is None:
         raise abort(404)
 
@@ -229,12 +230,13 @@ def excipient_detail(token):
 
     for brand in brands:
 
-        substances = db.session.query(Substance.substance_id, Substance.substance_name, Brand.brand_id, Brand.brand_name,
+        substances = db.session.query(Substance.substance_id, Substance.substance_name,
+                                      Substance.substance_zincids, Substance.substance_structure,
+                                      Brand.brand_id, Brand.brand_name,
                                       Excipient.excipient_id). \
             join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id==brand.brand_id).filter(
             Excipient.excipient_id == excipient.excipient_id).all()
         if substances is not None:
-
             substance_list = []
             for substance in substances:
                 substance_list.append(str(substance.substance_name))
@@ -253,9 +255,14 @@ def excipient_detail(token):
                                substance_dict=substance_dict)
 
     elif request.args['download'] in ('xls', 'xlsx', 'csv', 'tsv', 'ods'):
-        records = list(write_excipient_details_to_record(excipient, substances, brand_dict))  # This is stupid
+
+        all_substances = db.session.query(Substance). \
+            join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(
+            Excipient.excipient_id == excipient.excipient_id).distinct(Substance.substance_name).all()
+
+        records = list(write_excipient_details_to_record(excipient, all_substances))  # This is stupid
         response = excel.make_response_from_records(records, request.args['download'])
-        response.headers['Content-Disposition'] = 'attachment; filename=excipients.{}'.format(request.args['download'])
+        response.headers['Content-Disposition'] = 'attachment; filename=substances.{}'.format(request.args['download'])
         return response
     else:
         pass

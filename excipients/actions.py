@@ -26,6 +26,7 @@ from .models import (
     ExcipientSynonym,
     ExcipientDosage,
     load_substance_data_from_zinc,
+    load_zincids_for_substances,
     populate_brand_and_substance_table,
     load_data_from_fda,
     Brand,
@@ -215,6 +216,64 @@ def pull_zinc_data(zinc_api_base=None,
         ))
     db.session.commit()
 
+def pull_substance_zincids(zinc_api_base=None, wipe=False, verbose=False, logger=logging):
+
+    zinc_api_base = zinc_api_base or current_app.config.get('ZINC_SIMILARITY_API_BASE', 'http://zinc15.docking.org')
+    zinc_substance_endpoint = 'substances/subsets/all.json'
+
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    if wipe:
+        logger.warn("Wiping zincid and smiles from substance table in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(Substance).update({"substance_zincids" : None, "substance_structure" : None})
+        db.session.flush()
+
+    substances = db.session.query(Substance).order_by(Substance.substance_id)
+    updated = 0
+    failed = 0
+    unchanged = 0
+    for substance in substances:
+        name = str((substance.substance_name)).lower()
+        logger.debug("Retrieving ZINC data {:} substances".format(name))
+        query_name = str(substance.substance_name).lower()
+        zinc_data, zinc_download = load_zincids_for_substances(query_name,
+                                                                zinc_api_base=zinc_api_base,
+                                                                zinc_path=zinc_substance_endpoint)
+
+        if zinc_data is None:
+            logger.warn("Failed to parse response for substance {}. Skipping".format(query_name))
+            failed += 1
+            logger.debug(zinc_download.text)
+            continue
+
+        name_found = False
+        for substance in zinc_data:
+            sub_id = int(substance.pop('sub_id'))
+            smiles = str(substance.pop('smiles'))
+            received_names = substance.pop('names')
+
+            for received_name in received_names:
+                if received_name.lower() == name:
+                    name_found = True
+
+            if name_found:
+                db.session.query(Substance).filter(Substance.substance_name==name.upper()).update({"substance_zincids": sub_id, "substance_structure": smiles})
+                updated += 1
+                logger.debug("Updated {} with data from {!r}".format(name, sub_id))
+
+            else:
+                unchanged += 1
+                logger.debug("wrong name matching, not updating the substance: {}".format(name))
+
+
+    logger.info("Updated {} substances with ZINC_ID and SMILES ({} failed, {} unchanged)".format(updated, failed, unchanged))
+
+    db.session.commit()
 
 
 def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, logger=logging):
@@ -309,6 +368,7 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
     logger.debug("Finished to populate substance table. {} Entries had been inserted".format(total_substance))
     logger.debug("Finished to populate brand_excipient relationship table. {} Entries had been inserted".format(total_brand_excipient))
     logger.debug("Finished to populate substance_brand relationship table. {} Entries had been inserted".format(total_substance_brand))
+
 
 
 def parse_function_definition(source, wipe=False, verbose=False, logger=logging):
@@ -591,6 +651,18 @@ def _grouper(iterable, n, fillvalue=None):
     return itertools.izip_longest(fillvalue=fillvalue, *args)
 
 
+def write_substances_to_records(substances, name=False):
+    # smiles, name, route, form, cas, unii, potency_amount, potency_unit
+
+    for substance in substances:
+        if name:
+            name = substance.substance_name
+
+            yield OrderedDict([
+                ('name', name)
+            ])
+
+
 def write_excipients_to_records(excipients, name=False):
     # smiles, name, route, form, cas, unii, potency_amount, potency_unit
 
@@ -644,44 +716,20 @@ def write_excipients_to_records(excipients, name=False):
                 ])
 
 
-def write_excipient_details_to_record(excipient, brand_dict, substance_dict):
-    # smiles, name, route, form, cas, unii, potency_amount, potency_unit
+def write_excipient_details_to_record(excipient, substances):
+    # excipient_name, substance, zincid, smiles
+        excipient_name = excipient.name
 
-        name = excipient.name
-        status = 'deprecated' if excipient.deprecated else 'current'
-
-        smiles  = getattr(excipient, 'smiles', '')
-        zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
-
-        cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
-        unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
-
-
-
-        if dosages:
-            for dosage in excipient.dosages:
+        if substances:
+            for substance in substances:
+                smiles = substance.substance_structure
+                if substance.substance_zincids is not None:
+                    zincid = 'ZINC'+str(substance.substance_zincids)
+                else: zincid = ''
+                substance = substance.substance_name
                 yield OrderedDict([
+                    ('excipient_name', excipient_name),
+                    ('substances', substance),
+                    ('zincid', zincid),
                     ('smiles', smiles),
-                    ('name', name),
-                    ('cas', cas),
-                    ('unii', unii),
-                    ('zinc', zinc),
-                    ('route', dosage.route),
-                    ('form', dosage.form),
-                    ('potency_amount', dosage.potency_amount),
-                    ('potency_units', dosage.potency_units),
-                    ('status', status),
-                ])
-        else:
-            yield OrderedDict([
-                ('smiles', smiles),
-                ('name', name),
-                ('cas', cas),
-                ('unii', unii),
-                ('zinc', zinc),
-                ('route', ''),
-                ('form', ''),
-                ('potency_amount', ''),
-                ('potency_units', ''),
-                ('status', status),
-            ])
+                 ])

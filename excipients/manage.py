@@ -27,7 +27,7 @@ from excipients import (
     db,
     models,
 )
-from excipients.models import KINDS_OF_EXCIPIENTS, Excipient, MolecularExcipient, NonExcipient
+from excipients.models import KINDS_OF_EXCIPIENTS, Excipient, MolecularExcipient, NonExcipient, Substance
 
 manager = Manager(app)
 TEST_CMD = "py.test tests"
@@ -259,6 +259,38 @@ def dump_excipients(output=sys.stdout, name=False):
         print('\t'.join(first.keys()), file=output)
         for record in itertools.chain([first], records):
             print('\t'.join(record.values()), file=output)
+
+@manager.option('-o', '--output', type=argparse.FileType('w'), help="Output destination [default: stdout]")
+@manager.option('--name', action="store_true", default=False, help="include only the substances names")
+def dump_substances(output=sys.stdout, name=False):
+    """
+    Dump excipients to TSV file (note: this does NOT save all data in the database)
+    :param output: File objec to write excipients to
+    :return:
+    """
+    substances = db.session.query(Substance).yield_per(100)
+    records = actions.write_substances_to_records(substances, name)
+    first = next(records, None)
+
+    if first:
+        print('\t'.join(first.keys()), file=output)
+        for record in itertools.chain([first], records):
+            print('\t'.join(record.values()), file=output)
+
+
+@manager.option('url', nargs='?', default='http://zinc15.docking.org', help="ZINC API Base URL")
+@manager.option('--wipe', dest='wipe', action='store_true', default=False,
+                help="Append existing data instead of reloading")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def pull_substance_zincids(url='http://zinc15.docking.org', wipe=False, verbose=False):
+    """
+    pull zinc data for substances and insert the data into the substance table
+
+    """
+    return actions.pull_substance_zincids(zinc_api_base=url,
+                                  verbose=verbose,
+                                  wipe=wipe,
+                                  logger=current_app.logger)
 
 
 
