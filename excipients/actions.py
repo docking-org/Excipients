@@ -388,8 +388,8 @@ def parse_function_definition(source, wipe=False, verbose=False, logger=logging)
 
     for row in reader:
 
-        function = ExcipientFunction(function_type=row['abbreviation'],
-                                     function_comment=row['definition'])
+        function = ExcipientFunction(function_type=str(row['abbreviation']),
+                                     function_comment=str(row['definition']))
 
         db.session.add(function)
         logger.debug("Entered function definition {} type and {} definition".format(function.function_type,
@@ -665,55 +665,55 @@ def write_substances_to_records(substances, name=False):
 
 def write_excipients_to_records(excipients, name=False):
     # smiles, name, route, form, cas, unii, potency_amount, potency_unit
-
+    only_name = name
     for excipient in excipients:
-        if name:
+        if only_name:
             name = excipient.name
 
             yield OrderedDict([
                 ('name', name)
             ])
         else:
+            if excipient.excipient_id:
+                name = excipient.name
+                status = 'deprecated' if excipient.deprecated else 'current'
 
-            name = excipient.name
-            status = 'deprecated' if excipient.deprecated else 'current'
+                smiles  = getattr(excipient, 'smiles', '')
+                zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
 
-            smiles  = getattr(excipient, 'smiles', '')
-            zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
+                cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
+                unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
 
-            cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
-            unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
-
-            dosages = excipient.dosages
+                dosages = excipient.dosages
 
 
-            if dosages:
-                for dosage in excipient.dosages:
+                if dosages:
+                    for dosage in excipient.dosages:
+                        yield OrderedDict([
+                            ('smiles', smiles),
+                            ('name', name),
+                            ('cas', cas),
+                            ('unii', unii),
+                            ('zinc', zinc),
+                            ('route', dosage.route),
+                            ('form', dosage.form),
+                            ('potency_amount', dosage.potency_amount),
+                            ('potency_units', dosage.potency_units),
+                            ('status', status),
+                        ])
+                else:
                     yield OrderedDict([
                         ('smiles', smiles),
                         ('name', name),
                         ('cas', cas),
                         ('unii', unii),
                         ('zinc', zinc),
-                        ('route', dosage.route),
-                        ('form', dosage.form),
-                        ('potency_amount', dosage.potency_amount),
-                        ('potency_units', dosage.potency_units),
+                        ('route', ''),
+                        ('form', ''),
+                        ('potency_amount', ''),
+                        ('potency_units', ''),
                         ('status', status),
                     ])
-            else:
-                yield OrderedDict([
-                    ('smiles', smiles),
-                    ('name', name),
-                    ('cas', cas),
-                    ('unii', unii),
-                    ('zinc', zinc),
-                    ('route', ''),
-                    ('form', ''),
-                    ('potency_amount', ''),
-                    ('potency_units', ''),
-                    ('status', status),
-                ])
 
 
 def write_excipient_details_to_record(excipient, substances):
