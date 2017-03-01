@@ -2,7 +2,7 @@
 <h2 class="text-center">{{ title }}</h2>
 <nav class="navigation row">
     {{ render_pagination(pagination) }}
-    {{ render_name_lookup(lookup, label) }}
+    {{ render_name_lookup(lookup, functions, label) }}
 </nav>
 {%- endmacro -%}
 
@@ -59,7 +59,7 @@
 </div>
 {% endmacro %}
 
-{%- macro render_name_lookup(lookup, label='') %}
+{%- macro render_name_lookup(lookup, functions, label='') %}
 <div class="col-sm-4 text-center">
     <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
         <div class="form-group">
@@ -69,24 +69,35 @@
                     <div class="input-group-btn">
                         <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false">
-                            <strong>Route</strong>:
-                            {{ (request.args.get('route', '').split('|')[0] or 'any') | title }}
+{#                            <strong>Filter</strong>:#}
+                            {% if request.args.get('route') %}
+                            {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'any') | title }}
+                            {% elif request.args.get('function') %}
+                            {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'any')}}
+                            {% else %}
+                                  {{ 'any' | title }}
+                            {% endif %}
                             <span class="caret"></span>
                         </button>
-                        <ul class="dropdown-menu left">
+
+                        <ul class="dropdown-menu" role="menu">
                             <li><a href="{{ url_for(request.endpoint, **request.view_args) }}">Any</a></li>
                             <li role="separator" class="divider"></li>
+                            <li class="dropdown-header">Route</li>
                             <li><a href="{{ url_for(request.endpoint, route='oral', **request.view_args) }}">Oral</a></li>
                             <li><a href="{{ url_for(request.endpoint, route='intravenous|iv', **request.view_args) }}">Intravenous</a></li>
                             <li><a href="{{ url_for(request.endpoint, route='topical', **request.view_args) }}">Topical</a></li>
-
+                            <li class="dropdown-header">Functions</li>
+                            {% for function in functions %}
+                            <li><a href="{{ url_for(request.endpoint, function=function, **request.view_args) }}">{{ function.function_type }}</a></li>
+                            {% endfor %}
                         </ul>
+
                     </div>
                     <input type="text" class="form-control name-lookup"
                            id="lookup-{{ label }}" name="q"
                            placeholder="Search">
                 </div>
-
             </div>
         </div>
     </form>

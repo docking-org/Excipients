@@ -4,7 +4,7 @@
 {% block content_class %}container-fluid{% endblock %}
 {% block content %}
 <div class="body-content">
-    {{ render_navigation(excipients, title=title) }}
+    {{ render_navigation(excipients, functions, title=title) }}
     <div class="row">
         <div class="col-sm-12">
         {% for excipient_row in excipients.items | batch(None) %}

@@ -103,9 +103,14 @@ def get_excipients(cls, this_request,
     if 'route' in this_request.args:
         constraints.append(cls.dosages.any(ExcipientDosage.route.match(this_request.args['route'])))
 
+    if 'function' in this_request.args:
+        constraints.append(cls.functions.any(ExcipientFunction.function_type.match(this_request.args['function'])))
+
     excipients = excipients.filter(*constraints)
     excipients = excipients.order_by(sorting)
-    functions = db.session.query(ExcipientFunction.function_type).order_by(ExcipientFunction.function_id).all()
+
+    #functions = db.session.query(ExcipientFunction.function_type).order_by(ExcipientFunction.function_id).all()
+    functions = db.session.query(ExcipientFunction).filter(ExcipientFunction.excipients != None).all()
 
     if not this_request.args.get('download'):
         excipients = excipients.paginate(page=page, per_page=per_page)
