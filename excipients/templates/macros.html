@@ -89,7 +89,7 @@
                             <li><a href="{{ url_for(request.endpoint, route='topical', **request.view_args) }}">Topical</a></li>
                             <li class="dropdown-header">Functions</li>
                             {% for function in functions %}
-                            <li><a href="{{ url_for(request.endpoint, function=function, **request.view_args) }}">{{ function.function_type }}</a></li>
+                            <li><a href="{{ url_for(request.endpoint, function=function.function_type, **request.view_args) }}">{{ function.function_type }} - {{ function.function_comment }}</a></li>
                             {% endfor %}
                         </ul>
 
