@@ -34,7 +34,7 @@ from .models import (
 from .actions import (
     find_similar_in_zinc,
     write_excipients_to_records,
-    write_excipient_details_to_record
+    write_substances_to_records
 )
 from .helpers import (
     draw_mol,
@@ -273,12 +273,44 @@ def excipient_detail(token):
             join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(
             Excipient.excipient_id == excipient.excipient_id).distinct(Substance.substance_name).all()
 
-        records = list(write_excipient_details_to_record(excipient, all_substances))  # This is stupid
+        records = list(write_substances_to_records(excipient, all_substances))  # This is stupid
         response = excel.make_response_from_records(records, request.args['download'])
         response.headers['Content-Disposition'] = 'attachment; filename=substances.{}'.format(request.args['download'])
         return response
     else:
         pass
+
+@app.route('/substance/<token>/')
+def substance_detail(token):
+    # page = int(request.args.get('page', 1))
+    # per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
+    substance_name=str(token).upper()
+    substance=Substance.query.filter(Substance.substance_name==substance_name).first()
+    excipients=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
+        Substance.substance_name == substance_name)
+    brands=Brand.query.join(Substance, Brand.substances).filter(Substance.substance_name == substance_name)
+
+    # excipients = excipients.paginate(page=page, per_page=per_page)
+    # brands=brands.paginate(page=page, per_page=per_page)
+
+    return render_template('excipients/substance_detail.html',
+                           excipients=excipients,
+                           substance=substance,
+                           brands=brands,
+                           )
+
+@app.route('/brand/<token>/')
+def brand_detail(token):
+    # page = int(request.args.get('page', 1))
+    # per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
+    brand_name=str(token).upper()
+    brand=Brand.query.filter(Brand.brand_name == brand_name).first()
+
+    # brand = brand.paginate(page=page, per_page=per_page)
+
+    return render_template('excipients/brand_detail.html',
+                           brand=brand,
+                           )
 
 
 # TODO: The meat of these should be moved to actions

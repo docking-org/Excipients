@@ -273,7 +273,9 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                         <td title="Substances" class="col-md-6">
                                             {% set comma = joiner(" , ") %}
                                                      {% for elem in value %}
-                                                         {{ comma() }}<a href="http://zinc15.docking.org/substances/search/?q={{elem}}">{{ elem }}</a>
+{#                                                         {{ comma() }}<a href="http://zinc15.docking.org/substances/search/?q={{elem}}">{{ elem }}</a>#}
+                                                         {{ comma() }}<a href="{{ url_for('.substance_detail', token=elem) }}">{{ elem }}</a>
+
                                                      {% endfor %}
                                         </td>
                                         {% if brand_dict[key] %}

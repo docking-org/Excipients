@@ -1,0 +1,134 @@
+{% extends "layout.html" %}
+{% from "excipients/macros.html" import render_excipient_tile, render_excipient_smiles_field %}
+
+{% block content %}
+    <!-- Add Compound view header -->
+    <div class="excipient body-content">
+        <div class="row">
+            <div class="col-md-7">
+                <div>
+                    <h1 class="text-center">
+                        <a href="{{ url_for('.brand_detail', token=brand.brand_name) }}"
+                           title="Permalink to {{ brand.brand_name }}">
+                            {{  brand.brand_name }}
+                        </a>
+                    </h1>
+                    <div class='panel-body text-center' >
+                        <h3>
+                             Brand
+                         </h3>
+		            </div>
+                </div>
+
+                <div class="panel panel-default">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Manufacturer</h3>
+                    </div>
+                    <div class="panel-body">
+                        {{ brand.manufacturer | title}}
+                   </div>
+                </div>
+                <div class="panel panel-default">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Route</h3>
+                    </div>
+                    <div class="panel-body">
+                            {{ brand.brand_route | title}}
+
+                    </div>
+                </div>
+
+                <div class="panel panel-default">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Related Excipients</h3>
+                    </div>
+
+                    {% if brand.excipients %}
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th class="col-md-3">Name</th>
+                                <th class="col-md-1">Kind</th>
+                                <th class="col-md-1">Function</th>
+                                <th class="col-md-1">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for excipient in brand.excipients %}
+                                <tr>
+                                    <td title="Name">
+                                        <a href="{{  url_for('.excipient_detail', token=excipient.token) }}" target="_blank">
+                                            {{ excipient.name }}
+                                        </a>
+                                    </td>
+                                    <td>{{ excipient.kind | title}}</td>
+                                    <td>
+                                        {% set comma=joiner(" , ") %}
+                                        {% for function in excipient.functions %}
+                                             {{ comma() }} {{ function.function_type }}-{{ function.function_comment }}
+                                        {% endfor %}
+
+                                    </td>
+                                    <td>
+
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% endif %}
+                </div>
+
+                <div class="panel panel-default">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Related Substances</h3>
+                    </div>
+
+                    {% if brand.excipients %}
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th class="col-md-3">Name</th>
+                                <th class="col-md-3">Smiles</th>
+                                <th class="col-md-1">ZINC ID(s)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for substance in brand.substances %}
+                                <tr>
+                                    <td title="Name">
+                                        <a href="{{  url_for('.substance_detail', token=substance.substance_name) }}" target="_blank">
+                                            {{ substance.substance_name }}
+                                        </a>
+                                    </td>
+                                    <td> {{ substance.substance_structure}} </td>
+                                    <td>
+                                       <a href="http://zinc15.docking.org/substances/ZINC{{ substance.substance_zincids}}" target="_blank"
+                                        >ZINC{{ substance.substance_zincids }}</a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% endif %}
+                </div>
+
+
+
+
+            </div>
+
+        </div>
+
+
+</div>
+{% endblock %}
+
+{% block css %}
+<link type="text/css" rel="stylesheet" href="{{ url_for('static', filename='libs/c3/c3.min.css') }}">
+{% endblock %}
+
+{% block js %}
+<script src="{{ url_for('static', filename='libs/d3/d3.min.js') }}" charset="utf-8"></script>
+<script src="{{ url_for('static', filename='libs/c3/c3.min.js') }}"></script>
+{% endblock %}

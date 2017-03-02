@@ -316,8 +316,6 @@ class ExcipientFunction(Model):
     function_comment = Column('function_comment', String(), nullable=False)
     excipients=relationship('Excipient', secondary=excipient_function_association, backref='functions')
 
-
-
     def __str__(self):
         return self.function_type
 

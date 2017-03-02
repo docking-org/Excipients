@@ -716,7 +716,7 @@ def write_excipients_to_records(excipients, name=False):
                     ])
 
 
-def write_excipient_details_to_record(excipient, substances):
+def write_substances_to_records(excipient, substances):
     # excipient_name, substance, zincid, smiles
         excipient_name = excipient.name
 
