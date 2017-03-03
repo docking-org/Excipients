@@ -4,7 +4,7 @@
 {% block content %}
     <div class="excipient body-content">
         <div class="row">
-            <div class="col-md-7">
+            <div class="col-md-10">
                 <div>
                     <h1 class="text-center">
                         <a href="{{ url_for('.substance_detail', token=substance.substance_name) }}"
@@ -24,32 +24,40 @@
                         <h3 class="panel-title">Smiles</h3>
                     </div>
                     <div class="panel-body">
-                        {{ substance.substance_structure }}
+                        {% if substance.substance_structure is not none%}
+                            {{ substance.substance_structure }}
+                            <img src="{{ url_for('.draw', smiles=substance.substance_structure, variant='normal') }}"
+                                                    alt="{{ substance.substance_name }}">
+                        {% endif %}
                    </div>
                 </div>
                 <div class="panel panel-default">
                     <div class="panel-heading">
                         <h3 class="panel-title">ZINC ID(s)</h3>
                     </div>
+
                     <div class="panel-body">
+                        {% if substance.substance_zincids %}
                         <a href="http://zinc15.docking.org/substances/ZINC{{ substance.substance_zincids}}" target="_blank"
                                         >ZINC{{ substance.substance_zincids }}</a>
+                        {% endif %}
                     </div>
                 </div>
 
                 <div class="panel panel-default">
                     <div class="panel-heading">
-                        <h3 class="panel-title">Related Excipients</h3>
+                        <h3 class="panel-title">Excipients </h3>
                     </div>
 
                     {% if excipients %}
                     <table class="table">
                         <thead>
                             <tr>
-                                <th class="col-md-3">Excipients_name</th>
-                                <th class="col-md-3">Kind</th>
-                                <th class="col-md-1">Function</th>
-                                <th class="col-md-1">Status</th>
+                                <th class="col-md-2">Excipients_name</th>
+                                <th class="col-md-2">Smiles</th>
+                                <th class="col-md-2">Structure</th>
+                                <th class="col-md-2">Function</th>
+                                <th class="col-md-2">Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -57,10 +65,20 @@
                                 <tr>
                                     <td title="Name">
                                         <a href="{{  url_for('.excipient_detail', token=excipient.token) }}" target="_blank">
-                                            {{ excipient.name }}
+                                            {{ excipient.name | title}}
                                         </a>
                                     </td>
-                                    <td>{{ excipient.kind | title}}</td>
+                                    {% if excipient.smiles is not none %}
+
+                                    <td>
+                                            {{ excipient.smiles}}
+
+                                    </td>
+                                     <td>
+                                            <img src="{{ url_for('.draw', smiles=excipient.smiles, variant='normal') }}"
+                                                    alt="{{ excipient.name }}">
+                                    </td>
+                                    {% endif %}
                                     <td>
                                         {% set comma=joiner(" , ") %}
                                         {% for function in excipient.functions %}
@@ -69,8 +87,16 @@
 
                                     </td>
                                     <td>
+{#                                        {% set comma=joiner(" , ") %}#}
+                                        {% if excipient.status %}
+                                            {% for status in excipient.status %}
+                                              {{ status.status_type }}-{{ status.status_comment }}
+                                            {% endfor %}
+                                        {% endif %}
 
                                     </td>
+
+
                                 </tr>
                             {% endfor %}
                         </tbody>
@@ -97,7 +123,7 @@
                                 <tr>
                                     <td title="Name">
                                         <a href="{{  url_for('.brand_detail', token=brand.brand_name) }}" target="_blank">
-                                            {{ brand.brand_name }}
+                                            {{ brand.brand_name | title}}
                                         </a>
                                     </td>
                                     <td>
@@ -113,13 +139,9 @@
                     {% endif %}
                 </div>
 
-
-
-
             </div>
 
         </div>
-
 
 </div>
 {% endblock %}

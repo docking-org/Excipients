@@ -244,6 +244,8 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                 </div>
                 {% endif %}
 
+                {% if substance_dict %}
+
                 <div class="panel panel-default panel-scrollable" id="products-wrapper">
                     <div class="panel-heading">
                         <table class="table-condensed">
@@ -259,7 +261,6 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             </tr>
                         </table>
                     </div>
-                    {% if substance_dict %}
                     <table class="table panel-data">
                         <thead>
                             <tr>
@@ -274,7 +275,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                             {% set comma = joiner(" , ") %}
                                                      {% for elem in value %}
 {#                                                         {{ comma() }}<a href="http://zinc15.docking.org/substances/search/?q={{elem}}">{{ elem }}</a>#}
-                                                         {{ comma() }}<a href="{{ url_for('.substance_detail', token=elem) }}">{{ elem }}</a>
+                                                         {{ comma() }}<a href="{{ url_for('.substance_detail', token=elem) }}">{{ elem | title}}</a>
 
                                                      {% endfor %}
                                         </td>
@@ -282,7 +283,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                              <td title="Brands">
                                                 {% set comma = joiner(" , ") %}
                                                 {% for brand in brand_dict[key]   %}
-                                                     {{ comma() }}{{ brand | title }}
+                                                     {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand) }}">{{ brand | title}}</a>
                                                 {% endfor %}
                                             </td>
                                         {% endif %}
@@ -293,8 +294,8 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     <div class="panel-footer">
                         <small>Data provided by <a href="https://open.fda.gov" title="OpenFDA">OpenFDA</a></small>
                     </div>
-                    {% endif %}
                 </div>
+                {% endif %}
             </div>
             <div class="col-md-5">
                 <div class="pull-right no-thumbnail-caption">

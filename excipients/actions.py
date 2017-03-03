@@ -322,8 +322,8 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
                 total = meta['results']['total']
                 limit = meta['results']['limit']
 
-                if total > 500 :
-                    total = 500
+                # if total > 500 :
+                #     total = 500
                 if total > limit:
                     repeat = total / limit - 1
                     remainder = total % limit
