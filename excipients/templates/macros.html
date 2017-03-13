@@ -2,7 +2,7 @@
 <h2 class="text-center">{{ title }}</h2>
 <nav class="navigation row">
     {{ render_pagination(pagination) }}
-    {{ render_name_lookup(lookup, functions, label) }}
+    {{ render_name_lookup(lookup, functions, statuses, label) }}
 </nav>
 {%- endmacro -%}
 
@@ -59,7 +59,7 @@
 </div>
 {% endmacro %}
 
-{%- macro render_name_lookup(lookup, functions, label='') %}
+{%- macro render_name_lookup(lookup, functions, statuses, label='') %}
 <div class="col-sm-4 text-center">
     <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
         <div class="form-group">
@@ -71,9 +71,11 @@
                                 aria-haspopup="true" aria-expanded="false">
 {#                            <strong>Filter</strong>:#}
                             {% if request.args.get('route') %}
-                            {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'any') | title }}
+                                {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'any') | title }}
                             {% elif request.args.get('function') %}
-                            {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'any')}}
+                                {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'any')}}
+                             {% elif request.args.get('status') %}
+                                {{ (('Status: ' + request.args.get('status', '').split('|')[0]) or 'any') }}
                             {% else %}
                                   {{ 'any' | title }}
                             {% endif %}
@@ -96,6 +98,14 @@
                                  <ul class="dropdown-menu">
                                  {% for function in functions %}
                                     <li><a href="{{ url_for(request.endpoint, function=function.function_type, **request.view_args) }}">{{ function.function_type }} - {{ function.function_comment }}</a></li>
+                                 {% endfor %}
+                                 </ul>
+                            </li>
+                            <li class="dropdown-submenu">
+                                 <a tabindex="-1" href="#">Status</a>
+                                 <ul class="dropdown-menu">
+                                 {% for status in statuses %}
+                                    <li><a href="{{ url_for(request.endpoint, status=status.status_type, **request.view_args) }}">{{ status.status_type }} - {{ status.status_comment }}</a></li>
                                  {% endfor %}
                                  </ul>
                             </li>

@@ -114,21 +114,22 @@ def get_excipients(cls, this_request,
     excipients = excipients.order_by(sorting)
 
     functions = db.session.query(ExcipientFunction).filter(ExcipientFunction.excipients != None).all()
-    status = db.session.query(RegulatoryStatus).filter(RegulatoryStatus.excipients != None).all()
+    statuses = db.session.query(RegulatoryStatus).filter(RegulatoryStatus.excipients != None).all()
+
 
     if not this_request.args.get('download'):
         excipients = excipients.paginate(page=page, per_page=per_page)
 
-    return excipients, extra_context, functions
+    return excipients, extra_context, functions, statuses
 
 
-def show_excipients(template, excipients, functions, **kwargs):
+def show_excipients(template, excipients, functions, statuses, **kwargs):
 
     if 'download' not in request.args:
         kwargs.setdefault('page_query_args', request.args.copy())
         if 'page' in kwargs['page_query_args']:
             del kwargs['page_query_args']['page']
-        return render_template(template, excipients=excipients, functions=functions, **kwargs)
+        return render_template(template, excipients=excipients, functions=functions, statuses=statuses, **kwargs)
     elif request.args['download'] in ('xls', 'xlsx', 'csv', 'tsv', 'ods'):
         records = list(write_excipients_to_records(excipients, name=False))  # This is stupid
         response = excel.make_response_from_records(records, request.args['download'])
@@ -158,37 +159,40 @@ def draw():
 
 @app.route('/excipients/unresolved/')
 def unresolved_excipients_list():
-    excipients, extra_context, functions = get_excipients(Excipient, request)
+    excipients, extra_context, functions, statuses = get_excipients(Excipient, request)
     return show_excipients('excipients/table.html',
                            excipients=excipients,
                            title='Unresolved Excipients',
                            include_structure=False,
                            include_reason=False,
                            functions=functions,
+                           statuses=statuses,
                            **extra_context)
 
 
 @app.route('/excipients/molecular/')
 def molecular_excipients_list():
-    excipients, extra_context, functions = get_excipients(MolecularExcipient, request)
+    excipients, extra_context, functions, statuses = get_excipients(MolecularExcipient, request)
     return show_excipients('excipients/tile.html',
                            excipients=excipients,
                            title='Molecular Excipients',
                            include_structure=True,
                            include_reason=False,
                            functions=functions,
+                           statuses=statuses,
                            **extra_context)
 
 
 @app.route('/excipients/non-excipient/')
 def non_excipients_list():
-    excipients, extra_context, functions = get_excipients(NonExcipient, request)
+    excipients, extra_context, functions, statuses = get_excipients(NonExcipient, request)
     return show_excipients('excipients/tile.html',
                            excipients=excipients,
                            title='Non-Excipients',
                            include_structure=True,
                            include_reason=True,
                            functions=functions,
+                           statuses=statuses,
                            **extra_context)
 
 
@@ -206,7 +210,7 @@ def search_excipients():
         kind = Excipient
         also_search = [MolecularExcipient, NonExcipient]
 
-    excipients, extra_context, functions = get_excipients(kind, request, allowed_subclasses=also_search)
+    excipients, extra_context, functions, statuses = get_excipients(kind, request, allowed_subclasses=also_search)
 
 
     return show_excipients('excipients/tile.html',
@@ -215,12 +219,13 @@ def search_excipients():
                            include_structure=True,
                            include_reason=True,
                            functions=functions,
+                           statuses=statuses,
                            **extra_context)
 
 
 @app.route('/excipients/rarely-used/')
 def unused_excipients_list():
-    excipients, extra_context, functions = get_excipients(Excipient, request,
+    excipients, extra_context, functions, statuses = get_excipients(Excipient, request,
                                                allowed_subclasses=[MolecularExcipient, NonExcipient],
                                                deprecated=True)
     return show_excipients('excipients/tile.html',
@@ -229,6 +234,7 @@ def unused_excipients_list():
                            include_structure=True,
                            include_reason=True,
                            functions=functions,
+                           statuses=statuses,
                            **extra_context)
 
 
