@@ -29,7 +29,8 @@ from .models import (
     MoleculeMixin,
     Brand,
     Substance,
-    ExcipientFunction
+    ExcipientFunction,
+    RegulatoryStatus
 )
 from .actions import (
     find_similar_in_zinc,
@@ -106,11 +107,14 @@ def get_excipients(cls, this_request,
     if 'function' in this_request.args:
         constraints.append(cls.functions.any(ExcipientFunction.function_type.match(this_request.args['function'])))
 
+    if 'status' in this_request.args:
+        constraints.append(cls.functions.any(RegulatoryStatus.status_type.match(this_request.args['status'])))
+
     excipients = excipients.filter(*constraints)
     excipients = excipients.order_by(sorting)
 
-    #functions = db.session.query(ExcipientFunction.function_type).order_by(ExcipientFunction.function_id).all()
     functions = db.session.query(ExcipientFunction).filter(ExcipientFunction.excipients != None).all()
+    status = db.session.query(RegulatoryStatus).filter(RegulatoryStatus.excipients != None).all()
 
     if not this_request.args.get('download'):
         excipients = excipients.paginate(page=page, per_page=per_page)
@@ -282,21 +286,23 @@ def excipient_detail(token):
 
 @app.route('/substance/<token>/')
 def substance_detail(token):
-    # page = int(request.args.get('page', 1))
-    # per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
+
     substance_name=str(token).upper()
     substance=Substance.query.filter(Substance.substance_name==substance_name).first()
     excipients=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
         Substance.substance_name == substance_name)
-    brands=Brand.query.join(Substance, Brand.substances).filter(Substance.substance_name == substance_name)
+    # brands=Brand.query.join(Substance, Brand.substances).filter(Substance.substance_name == substance_name).distinct()
+    excipients_count=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
+        Substance.substance_name == substance_name).distinct().count()
 
-    # excipients = excipients.paginate(page=page, per_page=per_page)
-    # brands=brands.paginate(page=page, per_page=per_page)
+    brands_count= substance.brands.count()
 
     return render_template('excipients/substance_detail.html',
                            excipients=excipients,
                            substance=substance,
-                           brands=brands,
+                           # brands=brands,
+                           excipients_count=excipients_count,
+                           brands_count=brands_count
                            )
 
 @app.route('/brand/<token>/')
@@ -305,11 +311,16 @@ def brand_detail(token):
     # per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
     brand_name=str(token).upper()
     brand=Brand.query.filter(Brand.brand_name == brand_name).first()
-
+    excipient_count=brand.excipients.count()
+    substance_count=len(brand.substances)
+    print excipient_count
+    print substance_count
     # brand = brand.paginate(page=page, per_page=per_page)
 
     return render_template('excipients/brand_detail.html',
                            brand=brand,
+                           excipient_count=excipient_count,
+                           substance_count=substance_count
                            )
 
 

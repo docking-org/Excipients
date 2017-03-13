@@ -83,14 +83,22 @@
                         <ul class="dropdown-menu" role="menu">
                             <li><a href="{{ url_for(request.endpoint, **request.view_args) }}">Any</a></li>
                             <li role="separator" class="divider"></li>
-                            <li class="dropdown-header">Route</li>
-                            <li><a href="{{ url_for(request.endpoint, route='oral', **request.view_args) }}">Oral</a></li>
-                            <li><a href="{{ url_for(request.endpoint, route='intravenous|iv', **request.view_args) }}">Intravenous</a></li>
-                            <li><a href="{{ url_for(request.endpoint, route='topical', **request.view_args) }}">Topical</a></li>
-                            <li class="dropdown-header">Functions</li>
-                            {% for function in functions %}
-                            <li><a href="{{ url_for(request.endpoint, function=function.function_type, **request.view_args) }}">{{ function.function_type }} - {{ function.function_comment }}</a></li>
-                            {% endfor %}
+                            <li class="dropdown-submenu">
+                                <a tabindex="-1" href="#">Route</a>
+                                <ul class="dropdown-menu">
+                                        <li><a href="{{ url_for(request.endpoint, route='oral', **request.view_args) }}">Oral</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='intravenous|iv', **request.view_args) }}">Intravenous</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='topical', **request.view_args) }}">Topical</a></li>
+                                </ul>
+                            </li>
+                            <li class="dropdown-submenu">
+                                 <a tabindex="-1" href="#">Functions</a>
+                                 <ul class="dropdown-menu">
+                                 {% for function in functions %}
+                                    <li><a href="{{ url_for(request.endpoint, function=function.function_type, **request.view_args) }}">{{ function.function_type }} - {{ function.function_comment }}</a></li>
+                                 {% endfor %}
+                                 </ul>
+                            </li>
                         </ul>
 
                     </div>
@@ -103,8 +111,6 @@
     </form>
 </div>
 {% endmacro %}
-
-
 {%- macro render_smiles_search(search, label='') %}
 <div class="col-sm-5 text-center">
   {% if search %}
@@ -120,8 +126,8 @@
 </div>
 {% endmacro %}
 
-
 {% macro render_disqus() %}
+
 <div class="panel panel-default" id="comments">
     <div class="panel-heading">
         <h3 class="panel-title">Comments</h3>
@@ -133,10 +139,13 @@
 {% endmacro %}
 
 
-{% macro render_disqus_config(identifier, title=None, url=None, category=None) %}
+{% macro render_disqus_config(identifier, shortname, title=None, url=None, category=None) %}
 <script type="text/javascript">
     /* * * CONFIGURATION VARIABLES * * */
-    var disqus_shortname = 'excipients';
+{#    var disqus_shortname = 'excipients';#}
+    {%- if shortname %}
+    var disqus_shortname = {{ shortname | tojson | safe  }};
+    {%- endif %}
     var disqus_identifier = {{ identifier | tojson | safe }};
     {%- if title %}
     var disqus_title = {{ title | tojson | safe  }};
@@ -160,4 +169,5 @@
     <a href="https://disqus.com/?ref_noscript" rel="nofollow">comments powered by Disqus.</a>
 </noscript>
 {% endmacro %}
+
 

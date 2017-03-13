@@ -624,6 +624,7 @@ class Brand(Model):
 
     brand_id = Column('brand_id', Integer, primary_key=True)
     brand_name = Column('brand_name', String(), index=True, nullable=True)
+    # brand_token = Column('brand_token', String(), index=True, nullable=True)
     brand_route = Column('brand_route', String(), nullable=True)
     manufacturer = Column('manufacturer', String(), nullable=True)
     # substance_fk = Column('substance_fk', ForeignKey(Substance.substance_id), index=True, nullable=True)
@@ -647,6 +648,14 @@ class Brand(Model):
     def __str__(self):
         return self.brand_name
 
+    # @staticmethod
+    # def string_to_token(token):
+    #     token = token.lower()
+    #     token = token.replace(' ', '_').replace('/', '_')
+    #     token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))
+    #     return token
+
+
 substance_brand_association = db.Table('substance_brand',
                                        db.Column('substance_id', ForeignKey('substance.substance_id'),
                                                  nullable=False, index=True),
@@ -660,6 +669,7 @@ class Substance(Model):
 
     substance_id = Column('substance_id', Integer, primary_key=True)
     substance_name = Column('substance_name', String(), index=True, nullable=False)
+    # subtsance_token = Column('substance_token', String(), index=True, nullable=False)
     substance_structure = Column('substance_smiles', Mol, nullable=True, default=None)
     substance_zincids = Column('zinc_sub_ids', Integer, nullable=True, default=None)
 
@@ -670,6 +680,13 @@ class Substance(Model):
 
     def __str__(self):
         return self.substance_name
+
+    # @staticmethod
+    # def string_to_token(token):
+    #     token = token.lower()
+    #     token = token.replace(' ', '_').replace('/', '_')
+    #     token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))
+    #     return token
 
 
 class ExcipientSynonym(Model):
@@ -829,13 +846,13 @@ def populate_brand_and_substance_table(fda_json_data, excipient_id, logger=loggi
                     else:
                         excipient_substance = substance_existing
                         logger.debug("Substance {} exists. No need to create a new entry".format(excipient_substance.substance_name))
-
-                    if not excipient_substance.brands.filter_by(brand_id=excipient_brand.brand_id).first():
-                        excipient_substance.brands.append(excipient_brand)
-                        db.session.add(excipient_substance)
-                        count_substance_brand += 1
-                        logger.debug("Added Brand relation {} for Substance {}".format(excipient_brand.brand_name,
-                                                                                       excipient_substance.substance_name))
+                    if excipient_brand:
+                        if not excipient_substance.brands.filter_by(brand_id=excipient_brand.brand_id).first():
+                            excipient_substance.brands.append(excipient_brand)
+                            db.session.add(excipient_substance)
+                            count_substance_brand += 1
+                            logger.debug("Added Brand relation {} for Substance {}".format(excipient_brand.brand_name,
+                                                                                           excipient_substance.substance_name))
 
     db.session.commit()
 
@@ -858,8 +875,8 @@ def load_data_from_fda(excipient_names, skip=0, fda_api_base=None, fda_path=DEFA
                                          'limit': 100,
                                          'skip': skip,
                                          'api_key': 'JJfcHf0nJdi2g4qtXZUNeN9pysKFI7XEoppAvzx0',
-                                         # 'search': 'effective_time:[19600101 TO 20170117] AND inactive_ingredient:"' + excipient_names + '"'.replace(' ', '+')
-                                         'search': 'effective_time:[19600101 TO 20170117] AND "' + excipient_names + '"'.replace(' ', '+')
+                                         'search': 'effective_time:[19600101 TO 20170117] AND inactive_ingredient:"' + excipient_names + '"'.replace(' ', '+')
+                                         #'search': 'effective_time:[19600101 TO 20170117] AND "' + excipient_names + '"'.replace(' ', '+')
 
                                      })
         fda_response.raise_for_status()

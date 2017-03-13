@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "excipients/macros.html" import render_excipient_tile, render_excipient_smiles_field %}
+{% from "macros.html" import render_disqus, render_disqus_config%}
 
 {% block content %}
     <div class="excipient body-content">
@@ -44,38 +45,36 @@
                     </div>
                 </div>
 
-                <div class="panel panel-default">
+                <div class="panel panel-default panel-scrollable">
                     <div class="panel-heading">
-                        <h3 class="panel-title">Excipients </h3>
+                        <h3 class="panel-title">Excipients ({{ excipients_count}} Total)
+                        </h3>
                     </div>
-
+                    <div class="excipients-list">
                     {% if excipients %}
                     <table class="table">
                         <thead>
                             <tr>
                                 <th class="col-md-2">Excipients_name</th>
-                                <th class="col-md-2">Smiles</th>
                                 <th class="col-md-2">Structure</th>
                                 <th class="col-md-2">Function</th>
                                 <th class="col-md-2">Status</th>
                             </tr>
                         </thead>
+
                         <tbody>
                             {% for excipient in excipients %}
                                 <tr>
                                     <td title="Name">
+                                        {{ loop.index }}.
                                         <a href="{{  url_for('.excipient_detail', token=excipient.token) }}" target="_blank">
                                             {{ excipient.name | title}}
                                         </a>
                                     </td>
                                     {% if excipient.smiles is not none %}
 
-                                    <td>
-                                            {{ excipient.smiles}}
-
-                                    </td>
                                      <td>
-                                            <img src="{{ url_for('.draw', smiles=excipient.smiles, variant='normal') }}"
+                                            <img src="{{ url_for('.draw', smiles=excipient.smiles, variant='small') }}"
                                                     alt="{{ excipient.name }}">
                                     </td>
                                     {% endif %}
@@ -100,50 +99,60 @@
                                 </tr>
                             {% endfor %}
                         </tbody>
+
                     </table>
                     {% endif %}
+                   </div>
+
                 </div>
 
-                <div class="panel panel-default">
-                    <div class="panel-heading">
-                        <h3 class="panel-title">Related Brands</h3>
-                    </div>
 
-                    {% if brands %}
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th class="col-md-3">Brand_name</th>
-                                <th class="col-md-3">Manufacturer</th>
-                                <th class="col-md-1">Route</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for brand in brands %}
-                                <tr>
-                                    <td title="Name">
-                                        <a href="{{  url_for('.brand_detail', token=brand.brand_name) }}" target="_blank">
-                                            {{ brand.brand_name | title}}
-                                        </a>
-                                    </td>
-                                    <td>
-                                        {{ brand.manufacturer | title}}
-                                    </td>
-                                    <td>
-                                        {{ brand.brand_route | title}}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                    {% endif %}
+                <div class="panel panel-default panel-scrollable">
+                        <div class="panel-heading">
+                            <h3 class="panel-title">Related Brands ({{ brands_count }} Total)</h3>
+                        </div>
+                        <div class="brands-list">
+                        {% if substance.brands %}
+
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th class="col-md-3">Brand_name</th>
+                                        <th class="col-md-3">Manufacturer</th>
+                                        <th class="col-md-3">Route</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for brand in substance.brands %}
+                                        <tr>
+                                            <td title="Name">
+                                                {{loop.index}}.
+                                                <a href="{{  url_for('.brand_detail', token=brand.brand_name) }}" target="_blank">
+                                                    {{ brand.brand_name | title}}
+                                                </a>
+                                            </td>
+                                            <td>
+                                                {{ brand.manufacturer | title}}
+                                            </td>
+                                            <td>
+                                                {{ brand.brand_route | title}}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+
+                        {% endif %}
+                        </div>
                 </div>
 
             </div>
 
-        </div>
 
-</div>
+        </div>
+            {{ render_disqus() }}
+
+    </div>
 {% endblock %}
 
 {% block css %}
@@ -153,6 +162,9 @@
 {% block js %}
 <script src="{{ url_for('static', filename='libs/d3/d3.min.js') }}" charset="utf-8"></script>
 <script src="{{ url_for('static', filename='libs/c3/c3.min.js') }}"></script>
+
+{{ render_disqus_config(substance.substance_name, shortname='substance', title=substance.substance_name, url=request.url) }}
+
 {% endblock %}
 
 
