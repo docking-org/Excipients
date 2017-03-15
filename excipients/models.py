@@ -332,7 +332,6 @@ class Excipient(Model):
     added = Column('added', DateTime, default=dt.datetime.now, server_default=text('NOW()'), nullable=False)
     deprecated = Column('deprecated', Boolean, default=False, server_default=text('false'), nullable=False)
     raw_data = Column('raw_data', JSONB, nullable=True, default=[], server_default=literal('[]'))
-    #function_fk = Column('function_fk', ForeignKey(ExcipientFunction.function_id), index=True, nullable=True)
     status_fk = Column('status_fk', ForeignKey(RegulatoryStatus.status_id), index=True, nullable=True)
 
     # the assocation_proxy is applied to the Excipient class to produce a view of the synonym_entries relationship,
@@ -643,6 +642,10 @@ class Brand(Model):
                              secondary=brand_excipient_association,
                              lazy='dynamic',
                              backref='brands')
+
+    __table_args__ = (
+        Index('ix_brand_name_text', func.to_tsvector('english', brand_name), postgresql_using='gist'),
+    )
 
 
     def __str__(self):

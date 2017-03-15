@@ -242,7 +242,9 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                              {% for status in excipient.status %}
                                     <tr>
                                         <td title="Status" class="col-md-6">
+                                            <a href="{{ url_for('.search_excipients', status=status.status_type) }}">
                                                    {{ status.status_type | title }} - {{ status.status_comment}}
+                                            </a>
                                         </td>
                                     </tr>
                              {% endfor %}

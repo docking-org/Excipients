@@ -30,13 +30,18 @@ from .models import (
     Brand,
     Substance,
     ExcipientFunction,
-    RegulatoryStatus
+    RegulatoryStatus,
+
 )
+
 from .actions import (
     find_similar_in_zinc,
     write_excipients_to_records,
-    write_substances_to_records
+    write_substances_to_records,
+    write_brands_to_records,
+    write_excipient_to_substance_to_records
 )
+
 from .helpers import (
     draw_mol,
     extract_query_mol,
@@ -108,7 +113,7 @@ def get_excipients(cls, this_request,
         constraints.append(cls.functions.any(ExcipientFunction.function_type.match(this_request.args['function'])))
 
     if 'status' in this_request.args:
-        constraints.append(cls.functions.any(RegulatoryStatus.status_type.match(this_request.args['status'])))
+        constraints.append(cls.status.any(RegulatoryStatus.status_type.match(this_request.args['status'])))
 
     excipients = excipients.filter(*constraints)
     excipients = excipients.order_by(sorting)
@@ -250,7 +255,6 @@ def excipient_detail(token):
     substance_dict = dict()
     brand_dict = defaultdict(list)
 
-
     for brand in brands:
 
         substances = db.session.query(Substance.substance_id, Substance.substance_name,
@@ -268,8 +272,6 @@ def excipient_detail(token):
                 substance_dict[substance_name] = substance_list
             brand_dict[substance_name].append(str(brand.brand_name))
 
-
-
     if 'download' not in request.args:
 
         return render_template('excipients/detail.html',
@@ -283,7 +285,45 @@ def excipient_detail(token):
             join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(
             Excipient.excipient_id == excipient.excipient_id).distinct(Substance.substance_name).all()
 
-        records = list(write_substances_to_records(excipient, all_substances))  # This is stupid
+        records = list(write_excipient_to_substance_to_records(excipient, all_substances))  # This is stupid
+        response = excel.make_response_from_records(records, request.args['download'])
+        response.headers['Content-Disposition'] = 'attachment; filename=substances.{}'.format(request.args['download'])
+        return response
+    else:
+        pass
+
+@app.route('/substances/')
+def substances_list():
+    constraints=[]
+    extra_context = {}
+
+    substances=Substance.query
+    sorting = Substance.substance_name
+
+    if 'q' in request.args:
+        q = str(request.args['q'])
+        haystack = func.to_tsvector('english', Substance.substance_name)
+        needle = func.plainto_tsquery('english', q)
+        constraints.append(haystack.op('@@')(needle))
+
+    substances = substances.filter(*constraints)
+    substances = substances.order_by(sorting)
+
+    page = int(request.args.get('page', 1))
+    per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
+
+    if 'download' not in request.args:
+        substances = substances.paginate(page=page, per_page=per_page)
+        extra_context.setdefault('page_query_args', request.args.copy())
+        if 'page' in extra_context['page_query_args']:
+            del extra_context['page_query_args']['page']
+        return render_template('excipients/substances_list.html',
+                               substances=substances,
+                               **extra_context)
+
+    elif request.args['download'] in ('xls', 'xlsx', 'csv', 'tsv', 'ods'):
+
+        records = list(write_substances_to_records(substances))  # This is stupid
         response = excel.make_response_from_records(records, request.args['download'])
         response.headers['Content-Disposition'] = 'attachment; filename=substances.{}'.format(request.args['download'])
         return response
@@ -292,7 +332,6 @@ def excipient_detail(token):
 
 @app.route('/substance/<token>/')
 def substance_detail(token):
-
     substance_name=str(token).upper()
     substance=Substance.query.filter(Substance.substance_name==substance_name).first()
     excipients=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
@@ -306,10 +345,47 @@ def substance_detail(token):
     return render_template('excipients/substance_detail.html',
                            excipients=excipients,
                            substance=substance,
-                           # brands=brands,
                            excipients_count=excipients_count,
                            brands_count=brands_count
                            )
+
+@app.route('/brands/')
+def brands_list():
+    constraints=[]
+    extra_context = {}
+
+    brands=Brand.query
+    sorting = Brand.brand_name
+
+    if 'q' in request.args:
+        q = str(request.args['q'])
+        haystack = func.to_tsvector('english', Brand.brand_name)
+        needle = func.plainto_tsquery('english', q)
+        constraints.append(haystack.op('@@')(needle))
+
+    brands = brands.filter(*constraints)
+    # brands = brands.order_by(brands.brand_name)
+    page = int(request.args.get('page', 1))
+    per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
+
+    if 'download' not in request.args:
+        brands = brands.paginate(page=page, per_page=per_page)
+        extra_context.setdefault('page_query_args', request.args.copy())
+        if 'page' in extra_context['page_query_args']:
+            del extra_context['page_query_args']['page']
+        return render_template('excipients/brands_list.html',
+                               brands=brands,
+                               **extra_context)
+
+    elif request.args['download'] in ('xls', 'xlsx', 'csv', 'tsv', 'ods'):
+        records = list(write_brands_to_records(brands))  # This is stupid
+        response = excel.make_response_from_records(records, request.args['download'])
+        response.headers['Content-Disposition'] = 'attachment; filename=substances.{}'.format(request.args['download'])
+        return response
+
+    else:
+        pass
+
 
 @app.route('/brand/<token>/')
 def brand_detail(token):

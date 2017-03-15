@@ -6,6 +6,22 @@
 </nav>
 {%- endmacro -%}
 
+{%- macro render_navigation_brand(pagination=None, lookup=None, search=None, label='top', title='') -%}
+<h2 class="text-center">{{ title }}</h2>
+<nav class="navigation row">
+    {{ render_pagination(pagination) }}
+    {{ render_name_lookup_brand(lookup, label) }}
+</nav>
+{%- endmacro -%}
+
+{%- macro render_navigation_substance(pagination=None, lookup=None, search=None, label='top', title='') -%}
+<h2 class="text-center">{{ title }}</h2>
+<nav class="navigation row">
+    {{ render_pagination(pagination) }}
+    {{ render_name_lookup_substance(lookup, label) }}
+</nav>
+{%- endmacro -%}
+
 {%- macro render_pagination(pagination) %}
 <div class="col-sm-8">
   {% if pagination %}
@@ -121,6 +137,57 @@
     </form>
 </div>
 {% endmacro %}
+
+{%- macro render_name_lookup_brand(lookup, label='') %}
+<div class="col-sm-4 text-center">
+    <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
+        <div class="form-group">
+            <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
+            <div class="col-sm-12">
+                <div class="input-group input-group-full">
+                    <div class="input-group-btn">
+                        <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
+                                aria-haspopup="true" aria-expanded="false">
+                                      {{ 'Brand: ' | title }}
+{#                                <span class="caret"></span>#}
+                        </button>
+                    </div>
+                    <input type="text" class="form-control name-lookup"
+                           id="lookup-{{ label }}" name="q"
+                           placeholder="Search">
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endmacro %}
+
+{%- macro render_name_lookup_substance(lookup, label='') %}
+<div class="col-sm-4 text-center">
+    <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
+        <div class="form-group">
+            <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
+            <div class="col-sm-12">
+                <div class="input-group input-group-full">
+                    <div class="input-group-btn">
+                        <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
+                                aria-haspopup="true" aria-expanded="false">
+                                      {{ 'Substance: ' | title }}
+{#                                <span class="caret"></span>#}
+                        </button>
+                    </div>
+                    <input type="text" class="form-control name-lookup"
+                           id="lookup-{{ label }}" name="q"
+                           placeholder="Search">
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endmacro %}
+
+
+
 {%- macro render_smiles_search(search, label='') %}
 <div class="col-sm-5 text-center">
   {% if search %}

@@ -155,6 +155,78 @@
 </table>
 {%- endmacro -%}
 
+{%- macro render_brand_table(brands) -%}
+{%- if brands.page and brands.per_page -%}
+{%- set _number_start = (brands.page - 1)* brands.per_page -%}
+{%- else -%}
+{%- set _number_start = 0 -%}
+{%- endif -%}
+<table class="table table-striped table-condensed table-hover">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Brand_name</th>
+            <th>Manufacturer</th>
+            <th>Route</th>
+         </tr>
+    </thead>
+    <tbody>
+        {% for brand in brands.items %}
+        <tr>
+            <td title="#">{{ _number_start + loop.index }}</td>
+            <td title="Brand_name">
+                <a href="{{ url_for('.brand_detail', token=brand.brand_name) }}">
+                    {{ brand.brand_name }}
+                </a>
+            </td>
+            <td title="Manufacturer">
+                {{ brand.manufacturer | title}}
+            </td>
+            <td title="Route">
+                {{ brand.brand_route | title}}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{%- endmacro -%}
+
+{%- macro render_substance_table(substances) -%}
+{%- if substances.page and substances.per_page -%}
+{%- set _number_start = (substances.page - 1)* substances.per_page -%}
+{%- else -%}
+{%- set _number_start = 0 -%}
+{%- endif -%}
+<table class="table table-striped table-condensed table-hover">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Substance_name</th>
+            <th>Structure</th>
+            <th>Zincids</th>
+         </tr>
+    </thead>
+    <tbody>
+        {% for substance in substances.items %}
+        <tr>
+            <td title="#">{{ _number_start + loop.index }}</td>
+            <td title="Substance_name">
+                <a href="{{ url_for('.substance_detail', token=substance.substance_name) }}">
+                    {{ substance.substance_name }}
+                </a>
+            </td>
+            <td title="Structure">
+                {{ substance.substance_structure | title}}
+            </td>
+            <td title="Zincids">
+                {{ substance.substance_zincids | title}}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{%- endmacro -%}
+
 {%- macro jsme() -%}
 
 {%- endmacro -%}

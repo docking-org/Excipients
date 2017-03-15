@@ -716,7 +716,58 @@ def write_excipients_to_records(excipients, name=False):
                     ])
 
 
-def write_substances_to_records(excipient, substances):
+def write_brands_to_records(brands):
+    # brand_name, manufacturer, route, excipients, substances
+
+    for brand in brands:
+
+        if brand.brand_id:
+
+            name = brand.brand_name
+            manufacturer  = getattr(brand, 'manufacturer', '')
+            route = getattr(brand, 'brand_route', '')
+            if brand.excipients:
+                excipients = ', '.join(excipient.name for excipient in brand.excipients)
+            else:
+                excipients = ''
+
+            if brand.substances:
+                substances = ', '.join(substance.substance_name for substance in brand.substances)
+            else:
+                substances = ''
+
+            yield OrderedDict([
+                ('brand_name', name),
+                ('manufacturer', manufacturer),
+                ('route', route),
+                ('excipients', excipients),
+                ('substances', substances),
+            ])
+
+def write_substances_to_records(substances):
+    # substance_name, structure, zincids, brand
+
+    for substance in substances:
+
+        if substance.substance_id:
+
+            name = substance.substance_name
+            structure  = getattr(substance, 'substance_structure', '')
+            zincids = getattr(substance, 'substance_zincids', '')
+            if substance.brands:
+                brands = ', '.join(brand.brand_name for brand in substance.brands)
+            else:
+                brands = ''
+
+            yield OrderedDict([
+                ('substance_name', name),
+                ('structure', structure),
+                ('zincids', zincids),
+                ('brands', brands),
+            ])
+
+
+def write_excipient_to_substance_to_records(excipient, substances):
     # excipient_name, substance, zincid, smiles
         excipient_name = excipient.name
 
