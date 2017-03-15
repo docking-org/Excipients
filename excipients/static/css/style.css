@@ -56,21 +56,6 @@ textarea {
   border-radius: 3px;
 }
 
-.dropdown-header {
-    background: #eee;
-    color: #333;
-    font-weight: bold;
-    text-align: center;
-    padding: 5px 20px;
-}
-
-
-.dropdown-menu .dropdown-item-selected {
-    text-align: right;
-}
-.dropdown-menu .dropdown-item-selected * {
-    font-weight: bold;
-}
 
 /* footer */
 
@@ -245,3 +230,5 @@ footer .small {
 img.icon {
     max-width: 1em;
 }
+
+
