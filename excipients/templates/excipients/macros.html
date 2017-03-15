@@ -202,12 +202,13 @@
         <tr>
             <th>#</th>
             <th>Substance_name</th>
-            <th>Structure</th>
-            <th>Zincids</th>
+            <th class="col-md-3">Structure</th>
+            <th class="col-md-3">Zincids</th>
          </tr>
     </thead>
     <tbody>
         {% for substance in substances.items %}
+         {% if substance %}
         <tr>
             <td title="#">{{ _number_start + loop.index }}</td>
             <td title="Substance_name">
@@ -216,12 +217,19 @@
                 </a>
             </td>
             <td title="Structure">
-                {{ substance.substance_structure | title}}
+                {% if substance.substance_structure is not none %}
+                    <img src="{{ url_for('.draw', smiles=substance.substance_structure, variant='normal') }}"
+                            alt="{{ substance.substance_name }}">
+                {% endif %}
             </td>
             <td title="Zincids">
-                {{ substance.substance_zincids | title}}
+              {% if substance.substance_zincids %}
+               <a href="http://zinc15.docking.org/substances/ZINC{{ substance.substance_zincids}}" target="_blank"
+                >ZINC{{ substance.substance_zincids }}</a>
+              {% endif %}
             </td>
         </tr>
+         {% endif %}
         {% endfor %}
     </tbody>
 </table>
