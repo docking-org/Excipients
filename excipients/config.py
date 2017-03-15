@@ -1,11 +1,14 @@
-PORT = 8099
+PORT = 8098
 DEBUG = True
 
 ASSETS_DEBUG = True  # Don't bundle/minify static assets
 
 # Database Configuration
 SQLALCHEMY_TRACK_MODIFICATIONS = False
-SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients'
+# SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients'
+SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients_substances'
+
+#SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients_test'
 #SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@localhost:7654/excipients'
 SQLALCHEMY_ECHO = False
 
