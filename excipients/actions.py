@@ -275,6 +275,31 @@ def pull_substance_zincids(zinc_api_base=None, wipe=False, verbose=False, logger
 
     db.session.commit()
 
+def pull_fda_brand_data(fda_api_base=None, wipe=False, verbose=False, logger=logging):
+
+    fda_api_base = fda_api_base
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+            request_logger = logging.getLogger("requests.packages.urllib3")
+            request_logger.setLevel(logging.DEBUG)
+
+    fda_drug_endpoint = 'drug/label.json'
+
+    brands = db.session.query(Brand.brand_id, Brand.brand_name).order_by(Brand.brand_id)
+
+    for brand in brands:
+        query_name=(brand.brand_name).replace('&','')
+        brand_id=brand.brand_id
+
+        logger.debug("Retrieving FDA excipient and substances data for brand : {:s}".format(query_name))
+
+
+
+
+
 
 def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, logger=logging):
     """ pulls brand data, generic_name, route and manufacturer data from fda website

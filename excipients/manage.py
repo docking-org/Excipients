@@ -135,6 +135,22 @@ def pull_zinc_data(url='http://zinc15.docking.org', ids=None, wipe=True, verbose
 @manager.option('--wipe', dest='wipe', action='store_true', default=False,
                 help="Append existing data instead of reloading")
 @manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def pull_fda_brand_data(url='https://api.fda.gov', wipe=True, verbose=False):
+    """
+    pull fda brand data and insert the data into the brand table of excipient database
+
+    """
+    return actions.pull_fda_brand_data(fda_api_base=url,
+                                  verbose=verbose,
+                                  wipe=wipe,
+                                  logger=current_app.logger)
+
+
+
+@manager.option('url', nargs='?', default='https://api.fda.gov', help="FDA API Base URL")
+@manager.option('--wipe', dest='wipe', action='store_true', default=False,
+                help="Append existing data instead of reloading")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
 def pull_brand_and_substance_data(url='https://api.fda.gov', wipe=True, verbose=False):
     """
     pull fda brand data and insert the data into the brand table of excipient database

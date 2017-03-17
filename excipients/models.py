@@ -52,14 +52,14 @@ DEFAULT_ZINC_FIELDS = [
 ]
 
 DOSAGE_UNITS = [
-    '%%',
+    '%',
     'GM',
     'MG',
     'ML',
     'NA',
-    '%%V/V',
-    '%%W/V',
-    '%%W/W',
+    '%V/V',
+    '%W/V',
+    '%W/W',
     'PotencyUnit',
 ]
 

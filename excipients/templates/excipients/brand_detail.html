@@ -9,25 +9,45 @@
             <div class="col-md-10">
                 <div>
                     <h1 class="text-center">
-                        <a href="{{ url_for('.brand_detail', token=brand.brand_name) }}"
-                           title="Permalink to {{ brand.brand_name }}">
+                        <a href="https://www.drugs.com/search.php?searchterm={{brand.brand_name}}" target="_blank">
                             {{  brand.brand_name }}
                         </a>
                     </h1>
                     <div class='panel-body text-center' >
-                        <h3>
-                             Brand
-                         </h3>
+                        <h4>
+                             Manufacturer - {{ brand.manufacturer | title}}
+
+                        </h4>
 		            </div>
                 </div>
+
                 <div class="panel panel-default">
-                    <div class="panel-heading">
-                        <h3 class="panel-title">Manufacturer</h3>
-                    </div>
-                    <div class="panel-body">
-                        {{ brand.manufacturer | title}}
-                   </div>
+                    <table class="table table-condensed table-responsive">
+                        <thead>
+                            <tr>
+                                <th title="Approved Date">Approved Date</th>
+                                <th title="Route">Route</th>
+                                <th title="">HBD</th>
+                                <th><abbr title="Hydrogen Bond Accpetors">HBA</abbr></th>
+                                <th><abbr title="Polar Surface Area">PSA</abbr></th>
+                                <th><abbr title="Rotatable Bonds">RB</abbr></th>
+                                <th><abbr title="Fraction CSP3">CSP3</abbr></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+{#                                <td title="Molecular Weight">{{ excipient.structure.mwt | round(0) }}</td>#}
+{#                                <td title="Partition Coefficient">{{ excipient.structure.logp | round(1) }}</td>#}
+{#                                <td title="Hydrogen Bond Donors">{{ excipient.structure.hbd }}</td>#}
+{#                                <td title="Hydrogen Bond Accpetors">{{ excipient.structure.hba }}</td>#}
+{#                                <td title="Polar Surface Area">{{ excipient.structure.tpsa | round(0) }}</td>#}
+{#                                <td title="Rotatable Bonds">{{ excipient.structure.num_rotatable_bonds }}</td>#}
+{#                                <td title="Fraction CSP3">{{ excipient.structure.fractioncsp3 | round(2) }}</td>#}
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
+
                 <div class="panel panel-default">
                     <div class="panel-heading">
                         <h3 class="panel-title">Route</h3>
@@ -42,7 +62,7 @@
                 <div class="panel panel-default panel-scrollable">
                     <div class="panel-heading">
                         <h3 class="panel-title">
-                            Related Excipients
+                            Formulated Excipients
                             ({{ excipient_count }} Total)
 
                         </h3>
@@ -101,7 +121,7 @@
 
                  <div class="panel panel-default panel-scrollable">
                         <div class="panel-heading">
-                            <h3 class="panel-title">Related Substances ( {{ substance_count }} Total)
+                            <h3 class="panel-title">Active Ingredients ( {{ substance_count }} Total)
                             </h3>
                         </div>
                         <div class="substances-list">
