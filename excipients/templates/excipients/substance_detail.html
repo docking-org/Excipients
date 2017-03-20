@@ -1,11 +1,13 @@
 {% extends "layout.html" %}
-{% from "excipients/macros.html" import render_excipient_tile, render_excipient_smiles_field %}
+{% from "excipients/macros.html" import render_substance_tile, render_excipient_smiles_field, render_substance_smiles_field %}
 {% from "macros.html" import render_disqus, render_disqus_config%}
-
+{% block page_title -%}
+CERSI Excipients Browser - {{ substance.substance_name | e }}
+{%- endblock %}
 {% block content %}
-    <div class="excipient body-content">
+    <div class="substance body-content">
         <div class="row">
-            <div class="col-md-10">
+            <div class="col-md-6">
                 <div>
                     <h1 class="text-center">
                         <a href="{{ url_for('.substance_detail', token=substance.substance_name) }}"
@@ -14,37 +16,32 @@
                         </a>
                     </h1>
                     <div class='panel-body text-center' >
-                        <h3>
-                            Substance
-                        </h3>
+                        <h4>
+                            Active Ingredient
+                        </h4>
 		            </div>
                 </div>
 
-                <div class="panel panel-default">
-                    <div class="panel-heading">
-                        <h3 class="panel-title">Smiles</h3>
-                    </div>
-                    <div class="panel-body">
-                        {% if substance.substance_structure is not none%}
-                            {{ substance.substance_structure }}
-                            <img src="{{ url_for('.draw', smiles=substance.substance_structure, variant='normal') }}"
-                                                    alt="{{ substance.substance_name }}">
-                        {% endif %}
-                   </div>
+                {% if substance.smiles %}
+                <div>
+                    {{ render_substance_smiles_field(substance) }}
                 </div>
-                <div class="panel panel-default">
-                    <div class="panel-heading">
-                        <h3 class="panel-title">ZINC ID(s)</h3>
-                    </div>
+                {%  endif %}
 
-                    <div class="panel-body">
-                        {% if substance.substance_zincids %}
-                        <a href="http://zinc15.docking.org/substances/ZINC{{ substance.substance_zincids}}" target="_blank"
-                                        >ZINC{{ substance.substance_zincids }}</a>
-                        {% endif %}
-                    </div>
+
+
+
+            </div>
+            <div class="col-md-4">
+                <div class="pull-right no-thumbnail-caption">
+                    {% if substance.smiles %}
+                    {{ render_substance_tile(substance, include_name=True) }}
+                    {% endif %}
                 </div>
-
+           </div>
+        </div>
+        <div class="row">
+            <div class="col-sm-10">
                 <div class="panel panel-default panel-scrollable">
                     <div class="panel-heading">
                         <h3 class="panel-title">All Co-Formulated Excipients ({{ excipients_count}} Total)
@@ -55,7 +52,7 @@
                     <table class="table">
                         <thead>
                             <tr>
-                                <th class="col-md-2">Excipients_name</th>
+                                <th class="col-md-2">Excipients Name</th>
                                 <th class="col-md-2">Structure</th>
                                 <th class="col-md-2">Function</th>
                                 <th class="col-md-2">Status</th>
@@ -105,11 +102,9 @@
                    </div>
 
                 </div>
-
-
                 <div class="panel panel-default panel-scrollable">
                         <div class="panel-heading">
-                            <h3 class="panel-title">Available Brands ({{ brands_count }} Total)</h3>
+                            <h3 class="panel-title">Available Products ({{ brands_count }} Total)</h3>
                         </div>
                         <div class="brands-list">
                         {% if substance.brands %}
@@ -117,7 +112,7 @@
                             <table class="table">
                                 <thead>
                                     <tr>
-                                        <th class="col-md-3">Brand_name</th>
+                                        <th class="col-md-3">Product name</th>
                                         <th class="col-md-3">Manufacturer</th>
                                         <th class="col-md-3">Route</th>
                                     </tr>
@@ -146,11 +141,10 @@
                         </div>
                 </div>
 
-            </div>
-
-
+                </div>
         </div>
-            {{ render_disqus() }}
+
+       {{ render_disqus() }}
 
     </div>
 {% endblock %}

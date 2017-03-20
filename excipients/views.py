@@ -258,7 +258,7 @@ def excipient_detail(token):
     for brand in brands:
 
         substances = db.session.query(Substance.substance_id, Substance.substance_name,
-                                      Substance.substance_zincids, Substance.substance_structure,
+                                      Substance.substance_zincids, Substance.structure,
                                       Brand.brand_id, Brand.brand_name,
                                       Excipient.excipient_id). \
             join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id==brand.brand_id).filter(
@@ -319,6 +319,7 @@ def substances_list():
             del extra_context['page_query_args']['page']
         return render_template('excipients/substances_list.html',
                                substances=substances,
+                               title='Active Ingredients',
                                **extra_context)
 
     elif request.args['download'] in ('xls', 'xlsx', 'csv', 'tsv', 'ods'):
@@ -375,6 +376,7 @@ def brands_list():
             del extra_context['page_query_args']['page']
         return render_template('excipients/brands_list.html',
                                brands=brands,
+                               title='Products',
                                **extra_context)
 
     elif request.args['download'] in ('xls', 'xlsx', 'csv', 'tsv', 'ods'):
@@ -389,15 +391,11 @@ def brands_list():
 
 @app.route('/brand/<token>/')
 def brand_detail(token):
-    # page = int(request.args.get('page', 1))
-    # per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
+
     brand_name=str(token).upper()
     brand=Brand.query.filter(Brand.brand_name == brand_name).first()
     excipient_count=brand.excipients.count()
     substance_count=len(brand.substances)
-    print excipient_count
-    print substance_count
-    # brand = brand.paginate(page=page, per_page=per_page)
 
     return render_template('excipients/brand_detail.html',
                            brand=brand,

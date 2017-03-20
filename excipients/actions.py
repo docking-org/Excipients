@@ -28,6 +28,7 @@ from .models import (
     load_substance_data_from_zinc,
     load_zincids_for_substances,
     populate_brand_and_substance_table,
+    populate_brand_details_table,
     load_data_from_fda,
     Brand,
     ExcipientFunction,
@@ -289,13 +290,24 @@ def pull_fda_brand_data(fda_api_base=None, wipe=False, verbose=False, logger=log
     fda_drug_endpoint = 'drug/label.json'
 
     brands = db.session.query(Brand.brand_id, Brand.brand_name).order_by(Brand.brand_id)
-
+    searchby = 'brand_name'
     for brand in brands:
         query_name=(brand.brand_name).replace('&','')
         brand_id=brand.brand_id
 
         logger.debug("Retrieving FDA excipient and substances data for brand : {:s}".format(query_name))
 
+        fda_json_data, fda_brand_download = load_data_from_fda(searchby, query_name, skip=0, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+        if fda_json_data is None:
+            logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(brand.brand_name))
+            logger.debug(fda_brand_download.text)
+            continue
+        else:
+            count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_details_table(fda_json_data, brand_id , logger=logging)
+            total_brand += count_brand
+            total_substance += count_substance
+            total_brand_excipient += count_brand_excipient
+            total_substance_brand += count_substance_brand
 
 
 
@@ -320,7 +332,7 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
         db.session.query(Brand).delete()
         db.session.query(Substance).delete()
         db.session.flush()
-
+    searchby='inactive_ingredient'
     fda_drug_endpoint = 'drug/label.json'
     # excipients = db.session.query(Excipient.excipient_id, Excipient.name).filter(Excipient.excipient_id > 200).order_by(Excipient.excipient_id)
     excipients = db.session.query(Excipient.excipient_id, Excipient.name).order_by(Excipient.excipient_id)
@@ -336,7 +348,7 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
 
         repeat, remainder = 0, 0
         skip = 0
-        fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=0, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+        fda_json_data, fda_brand_download = load_data_from_fda(searchby, query_name, skip=0, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
         if fda_json_data is None:
             logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
             logger.debug(fda_brand_download.text)
@@ -361,7 +373,7 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
 
         for i in xrange(repeat):
             skip += 100
-            fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+            fda_json_data, fda_brand_download = load_data_from_fda(searchby, query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
             if fda_json_data is None:
                 logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
                 logger.debug(fda_brand_download.text)
@@ -375,7 +387,7 @@ def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, 
 
         if remainder:
             skip += 100
-            fda_json_data, fda_brand_download = load_data_from_fda(query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+            fda_json_data, fda_brand_download = load_data_from_fda(searchby, query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
             if fda_json_data is None:
                 logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
                 logger.debug(fda_brand_download.text)
@@ -798,7 +810,7 @@ def write_excipient_to_substance_to_records(excipient, substances):
 
         if substances:
             for substance in substances:
-                smiles = substance.substance_structure
+                smiles = substance.structure
                 if substance.substance_zincids is not None:
                     zincid = 'ZINC'+str(substance.substance_zincids)
                 else: zincid = ''

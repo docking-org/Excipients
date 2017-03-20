@@ -23,7 +23,6 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             </h3>
 
                     </div>
-
                 </div>
                 {% if excipient.smiles %}
                 <div>
@@ -286,7 +285,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                     {% for key, value in substance_dict.iteritems() %}
                                         <tr>
                                             <td title="Substances" class="col-md-6">
-                                                {{ loop.index }}.
+{#                                                {{ loop.index }}.#}
 
                                                 {% set comma = joiner(" , ") %}
                                                          {% for elem in value %}

@@ -294,7 +294,7 @@ class RegulatoryStatus(Model):
     __tablename__ = 'status'
 
     status_id = Column('status_id', Integer, primary_key=True)
-    status_type = Column('status_type', String(), index=True, nullable=False)
+    status_type = Column('status_type', String(), index=True, nullable=False, unique=True)
     status_comment = Column('status_comment', String(), nullable=False)
 
 
@@ -312,7 +312,7 @@ class ExcipientFunction(Model):
     __tablename__ = 'function'
 
     function_id = Column('function_id', Integer, primary_key=True)
-    function_type = Column('function_type', String(), index=True, nullable=False)
+    function_type = Column('function_type', String(), index=True, nullable=False, unique=True)
     function_comment = Column('function_comment', String(), nullable=False)
     excipients=relationship('Excipient', secondary=excipient_function_association, backref='functions')
 
@@ -464,7 +464,7 @@ class MolecularExcipient(MoleculeMixin, Excipient):
         return ['ZINC{:d}'.format(sub_id) for sub_id in self.zinc_sub_ids]
 
     @property
-    def substaces(self):
+    def substances(self):
         return self.zinc_data.substances
 
     @property
@@ -621,11 +621,13 @@ brand_excipient_association = db.Table('brand_excipient',
 class Brand(Model):
     __tablename__ = 'brand'
 
-    brand_id = Column('brand_id', Integer, primary_key=True)
-    brand_name = Column('brand_name', String(), index=True, nullable=True)
-    # brand_token = Column('brand_token', String(), index=True, nullable=True)
-    brand_route = Column('brand_route', String(), nullable=True)
+    brand_id = Column('brand_id', String(), primary_key=True)
+    effective_time=Column('effective_time', Integer, nullable=True)
+    name = Column('name', String(), index=False, nullable=False)
+    token = Column('token', String(), index=True, nullable=False)
+    route = Column('route', String(), nullable=True)
     manufacturer = Column('manufacturer', String(), nullable=True)
+    indications = Column('indications', String(), nullable=True)
     # substance_fk = Column('substance_fk', ForeignKey(Substance.substance_id), index=True, nullable=True)
 
     # substance = relationship(Substance,
@@ -644,19 +646,19 @@ class Brand(Model):
                              backref='brands')
 
     __table_args__ = (
-        Index('ix_brand_name_text', func.to_tsvector('english', brand_name), postgresql_using='gist'),
+        Index('ix_brand_name_text', func.to_tsvector('english', name), postgresql_using='gist'),
     )
 
 
     def __str__(self):
         return self.brand_name
 
-    # @staticmethod
-    # def string_to_token(token):
-    #     token = token.lower()
-    #     token = token.replace(' ', '_').replace('/', '_')
-    #     token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))
-    #     return token
+    @staticmethod
+    def string_to_token(token):
+        token = token.lower()
+        token = token.replace(' ', '_').replace('/', '_')
+        token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))
+        return token
 
 
 substance_brand_association = db.Table('substance_brand',
@@ -667,14 +669,40 @@ substance_brand_association = db.Table('substance_brand',
                                        db.PrimaryKeyConstraint('substance_id', 'brand_id'))
 
 
-class Substance(Model):
+# class Substance(Model):
+#     __tablename__ = 'substance'
+#
+#     substance_id = Column('substance_id', Integer, primary_key=True)
+#     substance_name = Column('substance_name', String(), index=True, nullable=False)
+#     # subtsance_token = Column('substance_token', String(), index=True, nullable=False)
+#     structure = Column('smiles', Mol, nullable=True, default=None)
+#     substance_zincids = Column('zinc_sub_ids', Integer, nullable=True, default=None)
+#
+#     brands = relationship('Brand',
+#                           secondary=substance_brand_association,
+#                           lazy='dynamic',
+#                           backref='substances')
+#
+#     def __str__(self):
+#         return self.substance_name
+
+
+    # @staticmethod
+    # def string_to_token(token):
+    #     token = token.lower()
+    #     token = token.replace(' ', '_').replace('/', '_')
+    #     token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))
+    #     return token
+
+
+class Substance(MoleculeMixin, Model):
     __tablename__ = 'substance'
 
     substance_id = Column('substance_id', Integer, primary_key=True)
-    substance_name = Column('substance_name', String(), index=True, nullable=False)
-    # subtsance_token = Column('substance_token', String(), index=True, nullable=False)
-    substance_structure = Column('substance_smiles', Mol, nullable=True, default=None)
-    substance_zincids = Column('zinc_sub_ids', Integer, nullable=True, default=None)
+    name = Column('name', String(), index=True, nullable=False)
+    token = Column('token', String(), index=True, nullable=False)
+    structure = Column('smiles', Mol, nullable=True, default=None)
+    zincids = Column('zincids', Integer, nullable=True, default=None)
 
     brands = relationship('Brand',
                           secondary=substance_brand_association,
@@ -684,12 +712,18 @@ class Substance(Model):
     def __str__(self):
         return self.substance_name
 
-    # @staticmethod
-    # def string_to_token(token):
-    #     token = token.lower()
-    #     token = token.replace(' ', '_').replace('/', '_')
-    #     token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))
-    #     return token
+    @staticmethod
+    def string_to_token(token):
+        token = token.lower()
+        token = token.replace(' ', '_').replace('/', '_')
+        token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))
+        return token
+
+    __table_args__ = (
+        Index('ix_substance_name_text', func.to_tsvector('english', name), postgresql_using='gist'),
+    )
+
+
 
 
 class ExcipientSynonym(Model):
@@ -858,17 +892,93 @@ def populate_brand_and_substance_table(fda_json_data, excipient_id, logger=loggi
                                                                                            excipient_substance.substance_name))
 
     db.session.commit()
+    return count_brand, count_brand_excipient, count_substance, count_substance_brand
 
+def populate_brand_details_table(fda_json_data, brand_id, logger=logging):
+    fda_results = fda_json_data['results']
+    brand = db.session.query(Brand).filter(Brand.brand_id == brand_id).first()
 
+    count_brand = 0
+    count_substance = 0
+    count_substance_brand = 0
+    count_brand_excipient = 0
+    if brand.brand_id is None:
+        return count_brand, count_brand_excipient, count_substance, count_substance_brand
+
+    for index, result in enumerate(fda_results):
+        brand = generic = route = manufacturer = substances = None
+        if result['openfda']:
+            if result['openfda'].get('brand_name', None):
+                brand = str(result['openfda'].get('brand_name', None)[0]).strip().upper()
+            if result['openfda'].get('route', None):
+                route = str(result['openfda'].get('route', None)[0]).strip().upper()
+            if result['openfda'].get('manufacturer_name', None):
+                manufacturer = str(result['openfda'].get('manufacturer_name', None)[0]).strip().upper()
+            if result['openfda'].get('substance_name', None):
+                substances = result['openfda'].get('substance_name', None)
+            if result['openfda'].get('generic_name', None):
+                generic = str(result['openfda'].get('generic_name', None)[0]).strip().upper()
+
+            excipient_brand = None
+
+            if brand:
+                brand_existing = db.session.query(Brand).filter(Brand.brand_name == brand).first()
+                if brand_existing is None:
+                    excipient_brand = Brand(brand_name=brand,
+                                            brand_route=route,
+                                            manufacturer=manufacturer)
+
+                    logger.debug("New Brand entry with {}".format(excipient_brand.brand_name))
+                    count_brand += 1
+                    db.session.add(excipient_brand)
+                # db.session.commit()
+                else:
+                    excipient_brand = brand_existing
+                    logger.debug("Brand {} exists. No need to create a new entry".format(excipient_brand.brand_name))
+
+                if not excipient_brand.excipients.filter(excipient_id == excipient.excipient_id).first():
+                    excipient_brand.excipients.append(excipient)
+                    db.session.add(excipient_brand)
+                    count_brand_excipient += 1
+                    logger.debug(
+                        "Added Brand relation {} for Excipient {}".format(excipient_brand.brand_name, excipient.token))
+
+            if not substances:
+                if generic:
+                    substances = generic.split(',')
+
+            if substances:
+                for substance in substances:
+                    substance_name = str(substance).strip().upper()
+                    substance_existing = db.session.query(Substance).filter(
+                        Substance.substance_name == substance_name).first()
+                    if substance_existing is None:
+                        excipient_substance = Substance(substance_name=substance_name)
+                        db.session.add(excipient_substance)
+                        logger.debug("New Substance entry with {}".format(excipient_substance.substance_name))
+                        count_substance += 1
+                    else:
+                        excipient_substance = substance_existing
+                        logger.debug("Substance {} exists. No need to create a new entry".format(
+                            excipient_substance.substance_name))
+                    if excipient_brand:
+                        if not excipient_substance.brands.filter_by(brand_id=excipient_brand.brand_id).first():
+                            excipient_substance.brands.append(excipient_brand)
+                            db.session.add(excipient_substance)
+                            count_substance_brand += 1
+                            logger.debug("Added Brand relation {} for Substance {}".format(excipient_brand.brand_name,
+                                                                                           excipient_substance.substance_name))
+
+    db.session.commit()
     return count_brand, count_brand_excipient, count_substance, count_substance_brand
 
 
-def load_data_from_fda(excipient_names, skip=0, fda_api_base=None, fda_path=DEFAULT_FDA_DRUG_PATH):
+def load_data_from_fda(searchby, excipient_names, skip=0, fda_api_base=None, fda_path=DEFAULT_FDA_DRUG_PATH):
     """ this sends get request for a given excipient name to fda website
         and returns the json result"""
     fda_api_base = fda_api_base or current_app.config.get('FDA_API_BASE', 'https://api.fda.gov')
     fda_url = os.path.join(fda_api_base, fda_path)
-
+    searchby=searchby
     try:
         fda_response = requests.get(fda_url,
                                      headers={
@@ -878,7 +988,9 @@ def load_data_from_fda(excipient_names, skip=0, fda_api_base=None, fda_path=DEFA
                                          'limit': 100,
                                          'skip': skip,
                                          'api_key': 'JJfcHf0nJdi2g4qtXZUNeN9pysKFI7XEoppAvzx0',
-                                         'search': 'effective_time:[19600101 TO 20170117] AND inactive_ingredient:"' + excipient_names + '"'.replace(' ', '+')
+                                         'search': 'effective_time:[19600101 TO 20170117] AND '+searchby+':"' + excipient_names + '"'.replace(' ', '+')
+
+                                         # 'search': 'effective_time:[19600101 TO 20170117] AND inactive_ingredient:"' + excipient_names + '"'.replace(' ', '+')
                                          #'search': 'effective_time:[19600101 TO 20170117] AND "' + excipient_names + '"'.replace(' ', '+')
 
                                      })

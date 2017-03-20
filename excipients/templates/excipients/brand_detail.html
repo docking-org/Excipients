@@ -15,49 +15,69 @@
                     </h1>
                     <div class='panel-body text-center' >
                         <h4>
-                             Manufacturer - {{ brand.manufacturer | title}}
-
+                            <a href="#">
+                                Manufacturer - {{ brand.manufacturer | title}}
+                            </a>
                         </h4>
 		            </div>
                 </div>
 
+{#                <div class="row">#}
+{#                    <ul class="list-inline">#}
+{#                        <li>#}
+{#                                    <a href="https://www.google.com/search?q={{ brand.brand_name }}" target="_blank">#}
+{#                                        Google#}
+{#                                    </a>                        </li>#}
+{#                        <li>#}
+{#                                    <a href="https://en.wikipedia.org/wiki/{{ brand.brand_name }}" target="_blank">#}
+{#                                        Wikipedia#}
+{#                                    </a>                        </li>#}
+{#                        <li>#}
+{#                                    <a href="https://www.ncbi.nlm.nih.gov/pubmed/?term={{ brand.brand_name }}" target="_blank" >#}
+{#                                        PubMed#}
+{#                                    </a>#}
+{#                        </li>#}
+{#                    </ul>#}
+{#                </div>#}
+
+
+
                 <div class="panel panel-default">
-                    <table class="table table-condensed table-responsive">
+
+                    <table class="table table-striped table-condensed table-hover table-responsive table-numeric">
+
                         <thead>
-                            <tr>
+                            <tr class="panel-heading">
                                 <th title="Approved Date">Approved Date</th>
                                 <th title="Route">Route</th>
-                                <th title="">HBD</th>
-                                <th><abbr title="Hydrogen Bond Accpetors">HBA</abbr></th>
-                                <th><abbr title="Polar Surface Area">PSA</abbr></th>
-                                <th><abbr title="Rotatable Bonds">RB</abbr></th>
-                                <th><abbr title="Fraction CSP3">CSP3</abbr></th>
-                            </tr>
+                                <th title="Google">Google</th>
+                                <th title="Wikipedia">Wikipedia</th>
+                                <th title="PubMed">PubMed</th>
+                             </tr>
                         </thead>
                         <tbody>
                             <tr>
-{#                                <td title="Molecular Weight">{{ excipient.structure.mwt | round(0) }}</td>#}
-{#                                <td title="Partition Coefficient">{{ excipient.structure.logp | round(1) }}</td>#}
-{#                                <td title="Hydrogen Bond Donors">{{ excipient.structure.hbd }}</td>#}
-{#                                <td title="Hydrogen Bond Accpetors">{{ excipient.structure.hba }}</td>#}
-{#                                <td title="Polar Surface Area">{{ excipient.structure.tpsa | round(0) }}</td>#}
-{#                                <td title="Rotatable Bonds">{{ excipient.structure.num_rotatable_bonds }}</td>#}
-{#                                <td title="Fraction CSP3">{{ excipient.structure.fractioncsp3 | round(2) }}</td>#}
+                                <td title="Approved Date">{{ brand.approved_date | title }}</td>
+                                <td title="Route">{{ brand.brand_route | title }}</td>
+                                <td title="Google">
+                                    <a href="https://www.google.com/search?q={{ brand.brand_name }}" target="_blank">
+                                        Google
+                                    </a>
+                                </td>
+                                <td title="Wikipedia">
+                                    <a href="https://en.wikipedia.org/wiki/{{ brand.brand_name }}" target="_blank">
+                                        Wikipedia
+                                    </a>
+                                </td>
+                                <td title="PubMed">
+                                    <a href="https://www.ncbi.nlm.nih.gov/pubmed/?term={{ brand.brand_name }}" target="_blank" >
+                                        PubMed
+                                    </a>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-
-                <div class="panel panel-default">
-                    <div class="panel-heading">
-                        <h3 class="panel-title">Route</h3>
-                    </div>
-                    <div class="panel-body">
-                            {{ brand.brand_route | title}}
-
-                    </div>
-                </div>
-
 
                 <div class="panel panel-default panel-scrollable">
                     <div class="panel-heading">
@@ -145,8 +165,8 @@
                                             </td>
 
                                             <td>
-                                                {% if substance.substance_structure is not none %}
-                                                    <img src="{{ url_for('.draw', smiles=substance.substance_structure, variant='normal') }}"
+                                                {% if substance.smiles %}
+                                                    <img src="{{ url_for('.draw', smiles=substance.smiles, variant='normal') }}"
                                                             alt="{{ substance.substance_name }}">
                                                 {% endif %}
 
