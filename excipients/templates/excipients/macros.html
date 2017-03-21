@@ -29,17 +29,17 @@
 
 {%- macro render_substance_tile(substance, include_name=True) -%}
 <div class="substance molecule thumbnail">
-    <a href="{{ url_for('.substance_detail', token=substance.substance_name) }}">
+    <a href="{{ url_for('.substance_detail', token=substance.token) }}">
             {% if substance.smiles %}
             <img src="{{ url_for('.draw', smiles=substance.smiles, variant='large') }}"
-                 alt="{{ substance.substance_name }}">
+                 alt="{{ substance.name }}">
             {% else %}
             <img src="{{ url_for('static', filename='blank.png') }}">
             {% endif %}
 
         {% if include_name %}
-        <span class="caption name" title="{{ substance.substance_name }}">
-            {{ caller and caller(substance) or substance.substance_name }}
+        <span class="caption name" title="{{ substance.name }}">
+            {{ caller and caller(substance) or substance.name }}
         </span>
         {% endif %}
     </a>
@@ -225,25 +225,32 @@
     <thead>
         <tr>
             <th>#</th>
-            <th>Product Name</th>
-            <th>Manufacturer</th>
-            <th>Route</th>
+            <th>
+                <a href="{{ url_for(request.endpoint, sort_on='name', **request.view_args) }}">Product Name</a>
+            </th>
+            <th>
+                <a href="{{ url_for(request.endpoint, sort_on='manufacturer', **request.view_args) }}">Manufacturer</a>
+            </th>
+            <th>
+                 <a href="{{ url_for(request.endpoint, sort_on='route', **request.view_args) }}">Route</a>
+            </th>
          </tr>
     </thead>
     <tbody>
+{#        {% set sort_on = request.args.sort_on|default('name') %}#}
         {% for brand in brands.items %}
         <tr>
             <td title="#">{{ _number_start + loop.index }}</td>
-            <td title="Product Name">
-                <a href="{{ url_for('.brand_detail', token=brand.brand_name) }}">
-                    {{ brand.brand_name }}
+            <td title="Product_name">
+                <a href="{{ url_for('.brand_detail', token=brand.name) }}">
+                    {{ brand.name | title}}
                 </a>
             </td>
             <td title="Manufacturer">
                 {{ brand.manufacturer | title}}
             </td>
             <td title="Route">
-                {{ brand.brand_route | title}}
+                {{ brand.route | title}}
             </td>
         </tr>
         {% endfor %}
@@ -261,7 +268,9 @@
     <thead>
         <tr>
             <th>#</th>
-            <th>API Name</th>
+            <th>
+                <a href="{{ url_for(request.endpoint, sort_on='name', **request.view_args) }}">API Name</a>
+            </th>
             <th class="col-md-3">Structure</th>
             <th class="col-md-3">ZINC IDs</th>
          </tr>
@@ -272,24 +281,23 @@
         <tr>
             <td title="#">{{ _number_start + loop.index }}</td>
             <td title="Substance_name">
-                <a href="{{ url_for('.substance_detail', token=substance.substance_name) }}">
-                    {{ substance.substance_name }}
+                <a href="{{ url_for('.substance_detail', token=substance.name) }}">
+                    {{ substance.name }}
                 </a>
             </td>
 
             <td title="Structure">
-                         {% if substance.smiles %}
-
-                    <img src="{{ url_for('.draw', smiles=substance.smiles, variant='normal') }}"
-                            alt="{{ substance.substance_name }}">
-                                                              {% endif %}
+                {% if substance.smiles %}
+                            <img src="{{ url_for('.draw', smiles=substance.smiles, variant='normal') }}"
+                            alt="{{ substance.name }}">
+                {% endif %}
 
             </td>
 
             <td title="Zincids">
               {% if substance.substance_zincids %}
-               <a href="http://zinc15.docking.org/substances/ZINC{{ substance.substance_zincids}}" target="_blank"
-                >ZINC{{ substance.substance_zincids }}</a>
+               <a href="http://zinc15.docking.org/substances/ZINC{{ substance.zincids}}" target="_blank"
+                >ZINC{{ substance.zincids }}</a>
               {% endif %}
             </td>
         </tr>

@@ -247,7 +247,6 @@ def unused_excipients_list():
 def excipient_detail(token):
     excipient = db.session.query(Excipient).filter(Excipient.token == token).first()
 
-
     if excipient is None:
         raise abort(404)
 
@@ -257,9 +256,9 @@ def excipient_detail(token):
 
     for brand in brands:
 
-        substances = db.session.query(Substance.substance_id, Substance.substance_name,
-                                      Substance.substance_zincids, Substance.structure,
-                                      Brand.brand_id, Brand.brand_name,
+        substances = db.session.query(Substance.substance_id, Substance.name.label('substance_name'),
+                                      Substance.zincids, Substance.structure,
+                                      Brand.brand_id, Brand.name,
                                       Excipient.excipient_id). \
             join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id==brand.brand_id).filter(
             Excipient.excipient_id == excipient.excipient_id).all()
@@ -270,7 +269,7 @@ def excipient_detail(token):
             substance_name = ','.join(substance_list)
             if substance_name not in substance_dict:
                 substance_dict[substance_name] = substance_list
-            brand_dict[substance_name].append(str(brand.brand_name))
+            brand_dict[substance_name].append(str(brand.name))
 
     if 'download' not in request.args:
 
@@ -283,7 +282,7 @@ def excipient_detail(token):
 
         all_substances = db.session.query(Substance). \
             join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(
-            Excipient.excipient_id == excipient.excipient_id).distinct(Substance.substance_name).all()
+            Excipient.excipient_id == excipient.excipient_id).distinct(Substance.name).all()
 
         records = list(write_excipient_to_substance_to_records(excipient, all_substances))  # This is stupid
         response = excel.make_response_from_records(records, request.args['download'])
@@ -292,17 +291,17 @@ def excipient_detail(token):
     else:
         pass
 
-@app.route('/substances/')
+@app.route('/apis/')
 def substances_list():
     constraints=[]
     extra_context = {}
 
     substances=Substance.query
-    sorting = Substance.substance_name
+    sorting = Substance.name
 
     if 'q' in request.args:
         q = str(request.args['q'])
-        haystack = func.to_tsvector('english', Substance.substance_name)
+        haystack = func.to_tsvector('english', Substance.name)
         needle = func.plainto_tsquery('english', q)
         constraints.append(haystack.op('@@')(needle))
 
@@ -311,6 +310,12 @@ def substances_list():
 
     page = int(request.args.get('page', 1))
     per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
+
+    if 'sort_on' in request.args:
+        sort_on = str(request.args['sort_on'])
+        if sort_on=='name':
+            sorting = Substance.name
+            brands = substances.order_by(sorting)
 
     if 'download' not in request.args:
         substances = substances.paginate(page=page, per_page=per_page)
@@ -331,15 +336,15 @@ def substances_list():
     else:
         pass
 
-@app.route('/substance/<token>/')
+@app.route('/api/<token>/')
 def substance_detail(token):
-    substance_name=str(token).upper()
-    substance=Substance.query.filter(Substance.substance_name==substance_name).first()
+    substance_token=str(token).upper()
+    substance=Substance.query.filter(Substance.name==substance_token).first()
     excipients=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
-        Substance.substance_name == substance_name)
-    # brands=Brand.query.join(Substance, Brand.substances).filter(Substance.substance_name == substance_name).distinct()
+        Substance.name == substance_token)
+
     excipients_count=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
-        Substance.substance_name == substance_name).distinct().count()
+        Substance.name == substance_token).distinct().count()
 
     brands_count= substance.brands.count()
 
@@ -350,17 +355,17 @@ def substance_detail(token):
                            brands_count=brands_count
                            )
 
-@app.route('/brands/')
+@app.route('/products/')
 def brands_list():
     constraints=[]
     extra_context = {}
 
     brands=Brand.query
-    sorting = Brand.brand_name
+    # sorting = Brand.name
 
     if 'q' in request.args:
         q = str(request.args['q'])
-        haystack = func.to_tsvector('english', Brand.brand_name)
+        haystack = func.to_tsvector('english', Brand.name)
         needle = func.plainto_tsquery('english', q)
         constraints.append(haystack.op('@@')(needle))
 
@@ -368,6 +373,16 @@ def brands_list():
     # brands = brands.order_by(brands.brand_name)
     page = int(request.args.get('page', 1))
     per_page = current_app.config.get('ITEMS_PER_PAGE', 36)
+
+    if 'sort_on' in request.args:
+        sort_on = str(request.args['sort_on'])
+        if sort_on=='name':
+            sorting = Brand.name
+        elif sort_on=='manufacturer':
+            sorting=Brand.manufacturer
+        else:
+            sorting=Brand.route
+        brands = brands.order_by(sorting)
 
     if 'download' not in request.args:
         brands = brands.paginate(page=page, per_page=per_page)
@@ -389,11 +404,11 @@ def brands_list():
         pass
 
 
-@app.route('/brand/<token>/')
+@app.route('/product/<token>/')
 def brand_detail(token):
 
-    brand_name=str(token).upper()
-    brand=Brand.query.filter(Brand.brand_name == brand_name).first()
+    brand_token=str(token).lower()
+    brand=Brand.query.filter(Brand.name == brand_token).first()
     excipient_count=brand.excipients.count()
     substance_count=len(brand.substances)
 

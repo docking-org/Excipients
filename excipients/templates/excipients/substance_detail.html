@@ -2,7 +2,7 @@
 {% from "excipients/macros.html" import render_substance_tile, render_excipient_smiles_field, render_substance_smiles_field %}
 {% from "macros.html" import render_disqus, render_disqus_config%}
 {% block page_title -%}
-CERSI Excipients Browser - {{ substance.substance_name | e }}
+CERSI Excipients Browser - {{ substance.name | e }}
 {%- endblock %}
 {% block content %}
     <div class="substance body-content">
@@ -10,9 +10,9 @@ CERSI Excipients Browser - {{ substance.substance_name | e }}
             <div class="col-md-6">
                 <div>
                     <h1 class="text-center">
-                        <a href="{{ url_for('.substance_detail', token=substance.substance_name) }}"
-                           title="Permalink to {{ substance.substance_name }}">
-                            {{  substance.substance_name }}
+                        <a href="{{ url_for('.substance_detail', token=substance.name) }}"
+                           title="Permalink to {{ substance.name }}">
+                            {{  substance.name | title}}
                         </a>
                     </h1>
                     <div class='panel-body text-center' >
@@ -27,8 +27,6 @@ CERSI Excipients Browser - {{ substance.substance_name | e }}
                     {{ render_substance_smiles_field(substance) }}
                 </div>
                 {%  endif %}
-
-
 
 
             </div>
@@ -122,15 +120,15 @@ CERSI Excipients Browser - {{ substance.substance_name | e }}
                                         <tr>
                                             <td title="Name">
                                                 {{loop.index}}.
-                                                <a href="{{  url_for('.brand_detail', token=brand.brand_name) }}" target="_blank">
-                                                    {{ brand.brand_name | title}}
+                                                <a href="{{  url_for('.brand_detail', token=brand.name) }}" target="_blank">
+                                                    {{ brand.name | title}}
                                                 </a>
                                             </td>
                                             <td>
                                                 {{ brand.manufacturer | title}}
                                             </td>
                                             <td>
-                                                {{ brand.brand_route | title}}
+                                                {{ brand.route | title}}
                                             </td>
                                         </tr>
                                     {% endfor %}
@@ -157,7 +155,7 @@ CERSI Excipients Browser - {{ substance.substance_name | e }}
 <script src="{{ url_for('static', filename='libs/d3/d3.min.js') }}" charset="utf-8"></script>
 <script src="{{ url_for('static', filename='libs/c3/c3.min.js') }}"></script>
 
-{{ render_disqus_config(substance.substance_name, shortname='substance', title=substance.substance_name, url=request.url) }}
+{{ render_disqus_config(substance.token, shortname='substance', title=substance.name, url=request.url) }}
 
 {% endblock %}
 
