@@ -29,7 +29,7 @@
 
 {%- macro render_substance_tile(substance, include_name=True) -%}
 <div class="substance molecule thumbnail">
-    <a href="{{ url_for('.substance_detail', token=substance.token) }}">
+    <a href="{{ url_for('.substance_detail', token=substance.name) }}">
             {% if substance.smiles %}
             <img src="{{ url_for('.draw', smiles=substance.smiles, variant='large') }}"
                  alt="{{ substance.name }}">

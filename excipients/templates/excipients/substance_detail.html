@@ -112,7 +112,8 @@ CERSI Excipients Browser - {{ substance.name | e }}
                                     <tr>
                                         <th class="col-md-3">Product name</th>
                                         <th class="col-md-3">Manufacturer</th>
-                                        <th class="col-md-3">Route</th>
+                                        <th class="col-md-1">Route</th>
+                                        <th class="col-md-1">Approved Date</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -129,6 +130,9 @@ CERSI Excipients Browser - {{ substance.name | e }}
                                             </td>
                                             <td>
                                                 {{ brand.route | title}}
+                                            </td>
+                                             <td>
+                                                {{ brand.effective_time}}
                                             </td>
                                         </tr>
                                     {% endfor %}
