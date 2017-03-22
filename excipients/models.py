@@ -822,8 +822,7 @@ def load_zincids_for_substances(substance_names=None,
 def populate_brand_and_substance_table(fda_json_data, logger=logging):
 
     fda_results = fda_json_data['results']
-    # excipient = db.session.query(Excipient).filter(Excipient.excipient_id==excipient_id).first()
-    
+
     count_brand = 0
     count_substance = 0
     count_substance_brand = 0
@@ -831,14 +830,14 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
     output_file = '/home/enkhjargal/PycharmProjects/Excipients/data/missing_excipients'
 
     for index, result in enumerate(fda_results):
-        brand = generic = route = manufacturer = substances = excipients = purpose = indications = effective_time = None
-        approved_date=None
+        brand_name = generic_name = route = manufacturer = substance_names = excipient_names = purpose = indications = effective_time = None
+
         if result['openfda']:
             if result.get('effective_time', None):
                 effective_time = result['effective_time'].encode('utf-8')
                 effective_time='{}-{}-{}'.format(effective_time[0:4], effective_time[4:6], effective_time[6:8])
             if result.get('inactive_ingredient', None):
-                excipients = result.get('inactive_ingredient', None)[0]
+                excipient_names = result.get('inactive_ingredient', None)[0]
             if result.get('purpose', None):
                 purpose = result['purpose'][0].encode('utf-8').strip().lower()
             if result.get('indications_and_usage', None):
@@ -846,27 +845,30 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
             if result['openfda'].get('spl_id', None):
                 spl_id = result['openfda'].get('spl_id', None)[0].encode('utf-8').strip()
             if result['openfda'].get('substance_name', None):
-                substances = result['openfda'].get('substance_name', None)
+                substance_names = result['openfda'].get('substance_name', None)
             if result['openfda'].get('route', None):
                 route = result['openfda'].get('route', None)[0].encode('utf-8').strip().upper()
             if result['openfda'].get('generic_name', None):
-                generic = result['openfda'].get('generic_name', None)[0].encode('utf-8').strip().upper()
+                generic_name = result['openfda'].get('generic_name', None)[0].encode('utf-8').strip().upper()
             if result['openfda'].get('brand_name', None):
-                brand = result['openfda'].get('brand_name', None)[0].encode('utf-8').strip().lower()
+                brand_name = result['openfda'].get('brand_name', None)[0].encode('utf-8').strip().lower()
             if result['openfda'].get('manufacturer_name', None):
                 manufacturer = result['openfda'].get('manufacturer_name', None)[0].encode('utf-8').strip().lower()
 
             if purpose:
                 indications=purpose
 
-            excipient_existing = None
+            brand=None
+            excipient=None
+            substance=None
 
-            if brand:
-                brand_token = string_to_token(brand)
-                brand_existing = db.session.query(Brand).filter(Brand.token == brand_token).first()
+            if brand_name:
+                if spl_id:
+                    brand_token = string_to_token(brand_name)
+                    brand_existing = db.session.query(Brand).filter(Brand.spl_id == spl_id).first()
                 if brand_existing is None:
                     brand = Brand(effective_time=effective_time,
-                                  name=brand,
+                                  name=brand_name,
                                   token=brand_token,
                                   route=route,
                                   manufacturer=manufacturer,
@@ -881,22 +883,22 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
                     brand = brand_existing
                     logger.debug("Brand {} exists. No need to create a new entry".format(brand.name))
 
-                if excipients:
+                if excipient_names:
 
-                    if len(excipients.split('Ingredients')) >=2 :
-                        parts=excipients.split('Ingredients')[1]
-                    elif len(excipients.split('ingredients')) >=2 :
-                        parts=excipients.split('ingredients')[1]
-                    elif len(excipients.split('ingredient')) >=2 :
-                        parts=excipients.split('ingredient')[1]
-                    elif len(excipients.split('INGREDIENTS')) >=2 :
-                        parts=excipients.split('INGREDIENTS')[1]
-                    elif len(excipients.split('INGREDIENT')) >=2 :
-                        parts=excipients.split('INGREDIENT')[1]
-                    elif len(excipients.split(':')) >=2 :
-                        parts=excipients.split(':')[1]
+                    if len(excipient_names.split('Ingredients')) >=2 :
+                        parts=excipient_names.split('Ingredients')[1]
+                    elif len(excipient_names.split('ingredients')) >=2 :
+                        parts=excipient_names.split('ingredients')[1]
+                    elif len(excipient_names.split('ingredient')) >=2 :
+                        parts=excipient_names.split('ingredient')[1]
+                    elif len(excipient_names.split('INGREDIENTS')) >=2 :
+                        parts=excipient_names.split('INGREDIENTS')[1]
+                    elif len(excipient_names.split('INGREDIENT')) >=2 :
+                        parts=excipient_names.split('INGREDIENT')[1]
+                    elif len(excipient_names.split(':')) >=2 :
+                        parts=excipient_names.split(':')[1]
                     else:
-                        parts=excipients
+                        parts=excipient_names
 
                     tokens=parts.split(',')
 
@@ -924,31 +926,32 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
                                     pass
 				
 
-            if not substances:
-                if generic:
-                    substances = generic.split(',')
+                if not substance_names:
+                    if generic_name:
+                        substance_names = generic_name.split(',')
 
-            if substances:
-                for substance in substances:
-                    substance_name = str(substance).strip().upper()
-                    substance_token = string_to_token(substance_name)
-                    substance_existing = db.session.query(Substance).filter(Substance.token==substance_token).first()
-                    if substance_existing is None:
-                        substance = Substance(name=substance_name,
-                                              token=substance_token)
-                        db.session.add(substance)
-                        logger.debug("New Substance entry with {}".format(substance.name))
-                        count_substance += 1
-                    else:
-                        substance = substance_existing
-                        logger.debug("Substance {} exists. No need to create a new entry".format(substance.name))
-                    if brand:
-                        if not substance.brands.filter_by(brand_id=brand.brand_id).first():
-                            substance.brands.append(brand)
+                if substance_names:
+                    for substance_name in substance_names:
+                        name = str(substance_name).strip().upper()
+                        substance_token = string_to_token(name)
+                        substance_existing = db.session.query(Substance).filter(Substance.token==substance_token).first()
+                        if substance_existing is None:
+                            substance = Substance(name=substance_name,
+                                                  token=substance_token)
                             db.session.add(substance)
-                            count_substance_brand += 1
-                            logger.debug("Added Brand relation {} for Substance {}".format(brand.name,
-                                                                                           substance.name))
+                            logger.debug("New Substance entry with {}".format(substance.name))
+                            count_substance += 1
+                        else:
+                            substance = substance_existing
+                            logger.debug("Substance {} exists. No need to create a new entry".format(substance.name))
+
+                        if brand:
+                            if not substance.brands.filter_by(brand_id=brand.brand_id).first():
+                                substance.brands.append(brand)
+                                db.session.add(substance)
+                                count_substance_brand += 1
+                                logger.debug("Added Brand relation {} for Substance {}".format(brand.name,
+                                                                                               substance.name))
 
             db.session.commit()
 

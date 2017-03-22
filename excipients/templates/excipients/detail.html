@@ -277,14 +277,14 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                         <table class="table panel-data">
                             <thead>
                                 <tr>
-                                    <th class="col-md-6">Substances </th>
-                                    <th class="col-md-6">Brands (including those substances) </th>
+                                    <th class="col-md-6">APIs </th>
+                                    <th class="col-md-6">Products incorporating these APIs </th>
                                 </tr>
                             </thead>
                             <tbody>
                                     {% for key, value in substance_dict.iteritems() %}
                                         <tr>
-                                            <td title="Substances" class="col-md-6">
+                                            <td title="API" class="col-md-6">
 {#                                                {{ loop.index }}.#}
 
                                                 {% set comma = joiner(" , ") %}
@@ -295,10 +295,10 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                                          {% endfor %}
                                             </td>
                                             {% if brand_dict[key] %}
-                                                 <td title="Brands">
+                                                 <td title="Product">
                                                     {% set comma = joiner(" , ") %}
                                                     {% for brand in brand_dict[key]   %}
-                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand) }}">{{ brand | title}}</a>
+                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand.brand_name, id=brand.brand_id) }}">{{ brand.brand_name | title}}</a>
                                                     {% endfor %}
                                                 </td>
                                             {% endif %}

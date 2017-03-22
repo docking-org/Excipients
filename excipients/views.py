@@ -256,12 +256,16 @@ def excipient_detail(token):
 
     for brand in brands:
 
+        # substances = db.session.query(Substance.substance_id, Substance.name.label('substance_name'),
+        #                               Substance.zincids, Substance.structure,
+        #                               Brand.brand_id, Brand.name,
+        #                               Excipient.excipient_id). \
+        #     join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id==brand.brand_id).filter(
+        #     Excipient.excipient_id == excipient.excipient_id).all()
         substances = db.session.query(Substance.substance_id, Substance.name.label('substance_name'),
-                                      Substance.zincids, Substance.structure,
-                                      Brand.brand_id, Brand.name,
-                                      Excipient.excipient_id). \
-            join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id==brand.brand_id).filter(
-            Excipient.excipient_id == excipient.excipient_id).all()
+                                      Brand.brand_id, Brand.name). \
+            join(Brand, Substance.brands).filter(Brand.brand_id == brand.brand_id).all()
+
         if substances is not None:
             substance_list = []
             for substance in substances:
@@ -269,7 +273,9 @@ def excipient_detail(token):
             substance_name = ','.join(substance_list)
             if substance_name not in substance_dict:
                 substance_dict[substance_name] = substance_list
-            brand_dict[substance_name].append(str(brand.name))
+
+            brand_dict[substance_name].append({'brand_name': str(brand.name), 'brand_id': brand.brand_id})
+            # brand_dict[substance_name].append(str(brand.name))
 
     if 'download' not in request.args:
 
@@ -406,9 +412,15 @@ def brands_list():
 
 @app.route('/product/<token>/')
 def brand_detail(token):
+    brand_id=None
+    brand=None
+    if 'id' in request.args:
+        brand_id=int(request.args['id'])
+        brand = Brand.query.filter(Brand.brand_id == brand_id).first()
+    else:
+        brand_token=str(token).lower()
+        brand=Brand.query.filter(Brand.name == brand_token).first()
 
-    brand_token=str(token).lower()
-    brand=Brand.query.filter(Brand.name == brand_token).first()
     excipient_count=brand.excipients.count()
     substance_count=len(brand.substances)
 

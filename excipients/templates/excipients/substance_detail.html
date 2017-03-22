@@ -26,6 +26,26 @@ CERSI Excipients Browser - {{ substance.name | e }}
                 <div>
                     {{ render_substance_smiles_field(substance) }}
                 </div>
+                <div>
+                    <dl class="dl-horizontal">
+                        <dt>ZINC ID(s)</dt>
+                        <dd>
+                            <ul class="list-inline">
+{#                            {% for sub_id in substance.zincids %}#}
+                                <li><a href="http://zinc15.docking.org/substances/ZINC{{ substance.zincids | urlencode }}" target="_blank"
+                                        >ZINC{{ substance.zincids }}</a></li>
+{#                            {% endfor %}#}
+                            </ul>
+                        </dd>
+                        <dt>Availability</dt>
+                        <dd>
+                            Present in
+                            <a href="http://zinc15.docking.org/catitems/table.html?zinc_id-in={{ substance.zincids | e }}" target="_blank">
+                               ZINC catalogs
+                            </a>
+                        </dd>
+                    </dl>
+                </div>
                 {%  endif %}
 
 
@@ -62,7 +82,7 @@ CERSI Excipients Browser - {{ substance.name | e }}
                                 <tr>
                                     <td title="Name">
                                         {{ loop.index }}.
-                                        <a href="{{  url_for('.excipient_detail', token=excipient.token) }}" target="_blank">
+                                        <a href="{{  url_for('.excipient_detail', token=excipient.token) }}">
                                             {{ excipient.name | title}}
                                         </a>
                                     </td>
@@ -81,7 +101,6 @@ CERSI Excipients Browser - {{ substance.name | e }}
 
                                     </td>
                                     <td>
-{#                                        {% set comma=joiner(" , ") %}#}
                                         {% if excipient.status %}
                                             {% for status in excipient.status %}
                                               {{ status.status_type }}-{{ status.status_comment }}
@@ -121,7 +140,7 @@ CERSI Excipients Browser - {{ substance.name | e }}
                                         <tr>
                                             <td title="Name">
                                                 {{loop.index}}.
-                                                <a href="{{  url_for('.brand_detail', token=brand.name) }}" target="_blank">
+                                                <a href="{{  url_for('.brand_detail', token=brand.name, id=brand.brand_id) }}">
                                                     {{ brand.name | title}}
                                                 </a>
                                             </td>
