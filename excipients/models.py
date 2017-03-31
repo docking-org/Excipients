@@ -41,7 +41,7 @@ from werkzeug.utils import cached_property
 from . import db
 
 DEFAULT_FDA_DRUG_PATH = '/drug/label.json'
-DEFAULT_ZINC_SUBSTANCE_PATH = '/substances/all.json'
+DEFAULT_ZINC_SUBSTANCE_PATH = 'substances/subsets/all.json'
 DEFAULT_ZINC_FIELDS = [
     'sub_id',  # Removed at loading
     'zinc_id', 'smiles',
@@ -776,7 +776,6 @@ def load_substance_data_from_zinc(zinc_ids,
                                   zinc_fields=DEFAULT_ZINC_FIELDS):
     zinc_api_base = zinc_api_base or current_app.config.get('ZINC_SIMILARITY_API_BASE', 'http://zinc15.docking.org')
     zinc_url = os.path.join(zinc_api_base, zinc_path)
-    print(zinc_url)
 
     zinc_response = requests.get(zinc_url,
                                  headers={
