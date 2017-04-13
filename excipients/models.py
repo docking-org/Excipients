@@ -432,7 +432,7 @@ class MolecularExcipient(MoleculeMixin, Excipient):
     # read-only attribute
     @property
     def zinc_substance_data(self):
-        if len(self.zinc_sub_ids) == 0:
+        if not self.zinc_sub_ids or len(self.zinc_sub_ids) == 0:
             return []
         elif self.zinc_cache is None:
             data, download = load_substance_data_from_zinc(self.zinc_sub_ids)
