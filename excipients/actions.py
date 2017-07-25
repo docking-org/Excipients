@@ -702,6 +702,19 @@ def write_substances_to_records(substances, name=False):
                 ('name', name)
             ])
 
+def format_casnumbers(logger=logging):
+    synonyms = db.session.query(ExcipientSynonym).all()
+    updated = 0
+    for synonym in synonyms:
+        if synonym.kind == 'CAS':
+            value = str(synonym.value)
+            new_value = value[:-3] + '-' + value[-3:-1] + '-' + value[-1]
+            db.session.query(ExcipientSynonym).filter(ExcipientSynonym.synonym_id == synonym.synonym_id).update({"value": new_value})
+            updated += 1
+            # logger.debug("Updated {} with data from {!r}".format(name, sub_id))
+
+    db.session.commit()
+
 
 def write_excipients_to_records(excipients, name=False):
     # smiles, name, route, form, cas, unii, potency_amount, potency_unit

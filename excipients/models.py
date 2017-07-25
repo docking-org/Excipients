@@ -14,6 +14,7 @@ from requests import HTTPError
 from flask import current_app
 from sqlalchemy import (
     Boolean,
+    Text,
     cast,
     Column,
     Date,
@@ -35,10 +36,15 @@ from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.ext.declarative import declared_attr
 from sqlalchemy.ext.hybrid import hybrid_property
 from rdalchemy import Mol
-from sqlalchemy.orm import foreign
+from sqlalchemy.orm import (
+    foreign,
+    column_property
+)
+
 from werkzeug.utils import cached_property
 
 from . import db
+
 
 DEFAULT_FDA_DRUG_PATH = '/drug/label.json'
 DEFAULT_ZINC_SUBSTANCE_PATH = 'substances/subsets/all.json'
@@ -334,6 +340,7 @@ class Excipient(Model):
     raw_data = Column('raw_data', JSONB, nullable=True, default=[], server_default=literal('[]'))
     status_fk = Column('status_fk', ForeignKey(RegulatoryStatus.status_id), index=True, nullable=True)
 
+    _lower_name = column_property(func.replace(func.lower(cast(name, Text)), ' ', '+'))
     # the assocation_proxy is applied to the Excipient class to produce a view of the synonym_entries relationship,
     # which only exposes the string value of .value associated with each ExcipientSynonym object
     synonyms = association_proxy('synonym_entries', 'value')
@@ -629,6 +636,9 @@ class Brand(Model):
     route = Column('route', String(), nullable=True)
     manufacturer = Column('manufacturer', String(), nullable=True)
     indications = Column('indications', String(), nullable=True)
+
+    _lower_name = column_property(func.replace(func.lower(cast(name, Text)), ' ', '+'))
+
     # substance_fk = Column('substance_fk', ForeignKey(Substance.substance_id), index=True, nullable=True)
 
     # substance = relationship(Substance,
@@ -709,6 +719,8 @@ class Substance(MoleculeMixin, Model):
                           secondary=substance_brand_association,
                           lazy='dynamic',
                           backref='substances')
+
+    _lower_name = column_property(func.replace(func.lower(cast(name, Text)), ' ', '+'))
 
     def __str__(self):
         return self.name

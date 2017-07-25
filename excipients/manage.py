@@ -312,6 +312,19 @@ def pull_substance_zincids(url='http://zinc15.docking.org', wipe=False, verbose=
                                   wipe=wipe,
                                   logger=current_app.logger)
 
+@manager.command
+def format_casnumbers():
+    """
+    Parse the original excipients data file to annotate loaded excipients
+    Expected fields: name, route, form, cas, unii, potency_amount, potency_units
+
+    :param excipients: CSV file or stream to read raw excipient data from (to annotate)
+    :param wipe: Will wipe all existing data first (not usually needed)
+    :param verbose: Make lots of noise
+    :return:
+    """
+    return actions.format_casnumbers(logger=current_app.logger)
+
 
 manager.add_command('server', Server(port=app.config.get('PORT', 8099), host='0.0.0.0'))
 manager.add_command('shell', Shell(make_context=_make_context))

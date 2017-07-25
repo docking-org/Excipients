@@ -242,7 +242,7 @@
         <tr>
             <td title="#">{{ _number_start + loop.index }}</td>
             <td title="Product_name">
-                <a href="{{ url_for('.brand_detail', token=brand.name) }}">
+                <a href="{{ url_for('.brand_detail', token=brand.token) }}">
                     {{ brand.name | title}}
                 </a>
             </td>
@@ -281,7 +281,7 @@
         <tr>
             <td title="#">{{ _number_start + loop.index }}</td>
             <td title="Substance_name">
-                <a href="{{ url_for('.substance_detail', token=substance.name) }}">
+                <a href="{{ url_for('.substance_detail', token=substance.token) }}">
                     {{ substance.name }}
                 </a>
             </td>

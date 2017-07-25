@@ -289,8 +289,9 @@ CERSI Excipients Browser - {{ excipient.name | e }}
 
                                                 {% set comma = joiner(" , ") %}
                                                          {% for elem in value %}
+                                                             {% set token=elem.lower().replace(' ', '_') %}
     {#                                                         {{ comma() }}<a href="http://zinc15.docking.org/substances/search/?q={{elem}}">{{ elem }}</a>#}
-                                                             {{ comma() }}<a href="{{ url_for('.substance_detail', token=elem) }}">{{ elem | title}}</a>
+                                                             {{ comma() }}<a href="{{ url_for('.substance_detail', token=token) }}">{{ elem | title}}</a>
 
                                                          {% endfor %}
                                             </td>
@@ -298,7 +299,9 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                                  <td title="Product">
                                                     {% set comma = joiner(" , ") %}
                                                     {% for brand in brand_dict[key]   %}
-                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand.brand_name, id=brand.brand_id) }}">{{ brand.brand_name | title}}</a>
+{#                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand.brand_token, id=brand.brand_id) }}">{{ brand.brand_name | title}}</a>#}
+                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand.brand_token) }}">{{ brand.brand_name | title}}</a>
+
                                                     {% endfor %}
                                                 </td>
                                             {% endif %}
@@ -356,25 +359,25 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     </div>
                     <ul class="list-group">
                         <li class="list-group-item">
-                            <a href="https://wikipedia.org/w/index.php?search={{ excipient.name | urlencode }}"
+                            <a href="https://wikipedia.org/w/index.php?search={{ excipient._lower_name}}"
                                target="_blank">
                                 Wikipedia
                             </a>
                         </li>
                         <li class="list-group-item">
-                            <a href="https://google.com/search?q={{ excipient.name | urlencode }}"
+                            <a href="https://google.com/search?q={{ excipient._lower_name}}"
                                target="_blank">
                                 Google
                             </a>
                         </li>
                         <li class="list-group-item">
-                            <a href="http://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=all&query={{ "INACTIVE_INGREDIENT:(%s)" | format(excipient.name) | urlencode }}"
+                            <a href="http://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=all&query={{ "INACTIVE_INGREDIENT:(%s)" | format(excipient._lower_name)}}"
                                target="_blank">
                                 DailyMed
                             </a>
                         </li>
                         <li class="list-group-item">
-                            <a href="https://api.fda.gov/drug/label.json?limit=100&search={{ 'effective_time:[19600101 TO 20160106] AND inactive_ingredient:"%s"' | format(excipient.name) | urlencode }}"
+                            <a href="https://api.fda.gov/drug/label.json?limit=100&search={{ 'effective_time:[19600101 TO 20160106] AND inactive_ingredient:"%s"' | format(excipient._lower_name)}}"
                                target="_blank">
                                 Raw OpenFDA
                             </a>

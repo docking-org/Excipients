@@ -38,13 +38,13 @@
                                 <td title="Approved Date">{{ brand.effective_time | title }}</td>
                                 <td title="Route">{{ brand.route | title }}</td>
                                 <td title="Links">
-                                    <a href="https://www.google.com/search?q={{ brand.name }}" target="_blank">
+                                    <a href="https://www.google.com/search?q={{ brand._lower_name }}" target="_blank">
                                         Google
                                     </a> ,
-                                    <a href="https://en.wikipedia.org/wiki/{{ brand.name }}" target="_blank">
+                                    <a href="https://en.wikipedia.org/wiki/{{ brand._lower_name }}" target="_blank">
                                         Wikipedia
                                     </a>,
-                                    <a href="https://www.ncbi.nlm.nih.gov/pubmed/?term={{ brand.name }}" target="_blank" >
+                                    <a href="https://www.ncbi.nlm.nih.gov/pubmed/?term={{ brand._lower_name }}" target="_blank" >
                                         PubMed
                                     </a>
                                 </td>
@@ -155,7 +155,7 @@
                                         <tr>
                                             <td title="Name">
                                                 {{ loop.index }}.
-                                                <a href="{{  url_for('.substance_detail', token=substance.name) }}">
+                                                <a href="{{  url_for('.substance_detail', token=substance.token) }}">
                                                     {{ substance.name | title }}
                                                 </a>
                                             </td>

@@ -262,8 +262,8 @@ def excipient_detail(token):
         #                               Excipient.excipient_id). \
         #     join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id==brand.brand_id).filter(
         #     Excipient.excipient_id == excipient.excipient_id).all()
-        substances = db.session.query(Substance.substance_id, Substance.name.label('substance_name'),
-                                      Brand.brand_id, Brand.name). \
+        substances = db.session.query(Substance.substance_id, Substance.name.label('substance_name'), Substance.token.label('substance_token'),
+                                      Brand.brand_id, Brand.name, Brand.token). \
             join(Brand, Substance.brands).filter(Brand.brand_id == brand.brand_id).all()
 
         if substances is not None:
@@ -274,7 +274,7 @@ def excipient_detail(token):
             if substance_name not in substance_dict:
                 substance_dict[substance_name] = substance_list
 
-            brand_dict[substance_name].append({'brand_name': str(brand.name), 'brand_id': brand.brand_id})
+            brand_dict[substance_name].append({'brand_name': str(brand.name), 'brand_id': brand.brand_id, 'brand_token': brand.token})
             # brand_dict[substance_name].append(str(brand.name))
 
     if 'download' not in request.args:
@@ -344,13 +344,13 @@ def substances_list():
 
 @app.route('/api/<token>/')
 def substance_detail(token):
-    substance_token=str(token).upper()
-    substance=Substance.query.filter(Substance.name==substance_token).first()
+    substance_token=str(token)
+    substance=Substance.query.filter(Substance.token==substance_token).first()
     excipients=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
-        Substance.name == substance_token)
+        Substance.token == substance_token)
 
     excipients_count=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
-        Substance.name == substance_token).distinct().count()
+        Substance.token == substance_token).distinct().count()
 
     brands_count= substance.brands.count()
 
@@ -412,14 +412,14 @@ def brands_list():
 
 @app.route('/product/<token>/')
 def brand_detail(token):
-    brand_id=None
-    brand=None
-    if 'id' in request.args:
-        brand_id=int(request.args['id'])
-        brand = Brand.query.filter(Brand.brand_id == brand_id).first()
-    else:
-        brand_token=str(token).lower()
-        brand=Brand.query.filter(Brand.name == brand_token).first()
+    # brand_id=None
+    # brand=None
+    # if 'id' in request.args:
+    #     brand_id=int(request.args['id'])
+    #     brand = Brand.query.filter(Brand.brand_id == brand_id).first()
+    # else:
+    brand_token=str(token)
+    brand=Brand.query.filter(Brand.token == brand_token).first()
 
     excipient_count=brand.excipients.count()
     substance_count=len(brand.substances)
