@@ -1,5 +1,6 @@
 from collections import OrderedDict
 from collections import defaultdict
+import re
 
 from rdalchemy.rdalchemy import tanimoto_threshold
 from flask import(
@@ -31,6 +32,7 @@ from .models import (
     Substance,
     ExcipientFunction,
     RegulatoryStatus,
+    ExcipientSynonym
 
 )
 
@@ -99,12 +101,15 @@ def get_excipients(cls, this_request,
 
     elif 'q' in this_request.args and approach in ('name', 'any'):
         q = str(this_request.args['q'])
-        #if '&' in q or '|' in q:
-        #constraints.append(cls.name.match(q))
-        #else:
-        haystack = func.to_tsvector('english', cls.name)
-        needle = func.plainto_tsquery('english', q)
-        constraints.append(haystack.op('@@')(needle))
+        if re.match(r"(\d+)\-(\d+)\-(\d+)", q):
+            constraints.append(cls.synonyms.any(ExcipientSynonym.value.match(q)))
+        else:
+            #if '&' in q or '|' in q:
+            #constraints.append(cls.name.match(q))
+            #else:
+            haystack = func.to_tsvector('english', cls.name)
+            needle = func.plainto_tsquery('english', q)
+            constraints.append(haystack.op('@@')(needle))
 
     if 'route' in this_request.args:
         constraints.append(cls.dosages.any(ExcipientDosage.route.match(this_request.args['route'])))
@@ -207,10 +212,12 @@ def search_excipients():
         attempt, _input, _errors = extract_query_mol(request.args, use_param='q', onerror_fail=False)
     except ValueError:
         attempt = None
-
+    # checking if mol object is returned
+    # if yes get the MolecularExcipient
     if attempt is not None:
         kind = MolecularExcipient
         also_search = [NonExcipient]
+    # if not then Excipient
     else:
         kind = Excipient
         also_search = [MolecularExcipient, NonExcipient]

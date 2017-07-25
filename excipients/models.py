@@ -680,32 +680,6 @@ substance_brand_association = db.Table('substance_brand',
                                        db.PrimaryKeyConstraint('substance_id', 'brand_id'))
 
 
-# class Substance(Model):
-#     __tablename__ = 'substance'
-#
-#     substance_id = Column('substance_id', Integer, primary_key=True)
-#     substance_name = Column('substance_name', String(), index=True, nullable=False)
-#     # subtsance_token = Column('substance_token', String(), index=True, nullable=False)
-#     structure = Column('smiles', Mol, nullable=True, default=None)
-#     substance_zincids = Column('zinc_sub_ids', Integer, nullable=True, default=None)
-#
-#     brands = relationship('Brand',
-#                           secondary=substance_brand_association,
-#                           lazy='dynamic',
-#                           backref='substances')
-#
-#     def __str__(self):
-#         return self.substance_name
-
-
-    # @staticmethod
-    # def string_to_token(token):
-    #     token = token.lower()
-    #     token = token.replace(' ', '_').replace('/', '_')
-    #     token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))
-    #     return token
-
-
 class Substance(MoleculeMixin, Model):
     __tablename__ = 'substance'
 
