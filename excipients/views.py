@@ -101,7 +101,7 @@ def get_excipients(cls, this_request,
 
     elif 'q' in this_request.args and approach in ('name', 'any'):
         q = str(this_request.args['q'])
-        if re.match(r"(\d+)\-(\d+)\-(\d+)", q):
+        if re.match(r"(\d+)\-(\d+)\-(\d+)", q) or re.match(r"(\w+)(\d+)", q):
             constraints.append(cls.synonyms.any(ExcipientSynonym.value.match(q)))
         else:
             #if '&' in q or '|' in q:

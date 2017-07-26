@@ -76,25 +76,26 @@
 {% endmacro %}
 
 {%- macro render_name_lookup(lookup, functions, statuses, label='') %}
-<div class="col-sm-4 text-center">
+<div class="row">
+<div class="col-sm-1 text-center">
     <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
         <div class="form-group">
             <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
-            <div class="col-sm-12">
+            <div class="col-sm-2">
                 <div class="input-group input-group-full">
                     <div class="input-group-btn">
                         <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false">
 {#                            <strong>Filter</strong>:#}
-                            {% if request.args.get('route') %}
-                                {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'any') | title }}
-                            {% elif request.args.get('function') %}
-                                {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'any')}}
-                             {% elif request.args.get('status') %}
-                                {{ (('Status: ' + request.args.get('status', '').split('|')[0]) or 'any') }}
-                            {% else %}
-                                  {{ 'any' | title }}
-                            {% endif %}
+{#                            {% if request.args.get('route') %}#}
+{#                                {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'select') | title }}#}
+{#                            {% elif request.args.get('function') %}#}
+{#                                {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'select')}}#}
+{#                             {% elif request.args.get('status') %}#}
+{#                                {{ (('Status: ' + request.args.get('status', '').split('|')[0]) or 'select') }}#}
+{#                            {% else %}#}
+                                  {{ 'select' | title }}
+{#                            {% endif %}#}
                             <span class="caret"></span>
                         </button>
 
@@ -110,7 +111,7 @@
                                 </ul>
                             </li>
                             <li class="dropdown-submenu">
-                                 <a tabindex="-1" href="#">Functions</a>
+                                 <a tabindex="-1" href="#">Function</a>
                                  <ul class="dropdown-menu">
                                  {% for function in functions %}
                                     <li><a href="{{ url_for(request.endpoint, function=function.function_type, **request.view_args) }}">{{ function.function_type }} - {{ function.function_comment }}</a></li>
@@ -128,13 +129,25 @@
                         </ul>
 
                     </div>
+                </div>
+            </div>
+            </div>
+    </form>
+</div>
+<div class="col-sm-2 text-center">
+    <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
+        <div class="form-group">
+            <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
+            <div class="col-sm-12">
+                <div class="input-group input-group-full">
                     <input type="text" class="form-control name-lookup"
                            id="lookup-{{ label }}" name="q"
-                           placeholder="Search">
+                           placeholder="Search for excipients">
                 </div>
             </div>
         </div>
     </form>
+</div>
 </div>
 {% endmacro %}
 
@@ -149,7 +162,6 @@
                         <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false">
                                       {{ 'Product: '}}
-{#                                <span class="caret"></span>#}
                         </button>
                     </div>
                     <input type="text" class="form-control name-lookup"
@@ -173,7 +185,6 @@
                         <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false">
                                       {{ 'API: '}}
-{#                                <span class="caret"></span>#}
                         </button>
                     </div>
                     <input type="text" class="form-control name-lookup"
