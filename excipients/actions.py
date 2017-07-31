@@ -16,9 +16,13 @@ import json
 
 
 from .core import (
-
     db,
 )
+
+from sqlalchemy.sql import (
+    and_
+)
+
 from .models import (
     KINDS_OF_EXCIPIENTS,
     Excipient,
@@ -714,6 +718,31 @@ def format_casnumbers(logger=logging):
             # logger.debug("Updated {} with data from {!r}".format(name, sub_id))
 
     db.session.commit()
+
+def parse_synonym_names(source, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    for line in source:
+        words = line.split('\t')
+        name = words[0]
+        unii = words[2]
+
+        excipientSynonym = ExcipientSynonym.query.filter(and_(ExcipientSynonym.kind == 'UNII', ExcipientSynonym.value == unii)).first()
+        if excipientSynonym:
+            excipient_id = excipientSynonym.excipient_fk
+            new_synonym = ExcipientSynonym(excipient_fk=excipient_id,
+                                           kind='COMPOUND',
+                                           value =name)
+
+            db.session.add(new_synonym)
+            logger.debug("Entered a new synonym with name {} and excipient_fk {} ".format(new_synonym.value, new_synonym.excipient_fk))
+
+    db.session.commit()
+    logger.debug("Finished to add synonym names to ExcipientSynonym table")
 
 
 def write_excipients_to_records(excipients, name=False):

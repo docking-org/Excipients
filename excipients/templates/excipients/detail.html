@@ -30,11 +30,27 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                 </div>
 
                 <div>
-                    <dl class="dl-horizontal">
+
+                    <dl class="dl-horizontal dl-delimited">
                         {% for synonym in excipient.synonym_entries %}
-                        <dt>{{ synonym.kind }}</dt>
-                        <dd>{{ synonym.value }}</dd>
+                            {% if synonym.kind=='CAS' or synonym.kind=='UNII'%}
+                                <dt>{{ synonym.kind }}</dt>
+                                <dd>{{ synonym.value }}</dd>
+                             {% endif %}
                         {% endfor %}
+                        <dt>NAME</dt>
+                            <dd>
+                                <ul class="list-inline list-inline-delimited">
+                                  {% for synonym in excipient.synonym_entries %}
+                                   {% if synonym.kind=='COMPOUND' %}
+                                        <li>
+                                            {{synonym._lower_name}}
+                                        </li>
+                                   {% endif %}
+                                  {% endfor %}
+                                </ul>
+                            </dd>
+
                         <dt>ZINC ID(s)</dt>
                         <dd>
                             <ul class="list-inline">
@@ -404,6 +420,18 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             <a href="http://apps.who.int/food-additives-contaminants-jecfa-database/search.aspx"
                                target="_blank">
                                 JECFA
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="http://www.fao.org/search/en/?q={{ excipient._lower_name }}"
+                               target="_blank">
+                                FAO
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfcfr/CFRSearch.cfm"
+                               target="_blank">
+                                21 CFR
                             </a>
                         </li>
                     </ul>

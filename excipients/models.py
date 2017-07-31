@@ -84,6 +84,7 @@ SYNONYM_KINDS = [
     'WHO',
     'TRADE',
     'COMPOUND',
+    'NAME'
 ]
 
 
@@ -823,11 +824,15 @@ class SubstanceBrandMap(Model):
 
 class ExcipientSynonym(Model):
     __tablename__ = 'synonym'
+    __default_ordering__ = 'excipient_fk', 'kind', 'value'
 
     synonym_id = Column('synonym_id', Integer, primary_key=True)
     excipient_fk = Column('excipient_fk', ForeignKey(Excipient.excipient_id), index=True, nullable=False)
     kind = Column('kind', Enum(*SYNONYM_KINDS, name='synonym_kinds'), index=True, nullable=False, default='UNKNOWN')
     value = Column('value', String(), index=True, nullable=False)
+
+    _lower_name = column_property(func.lower(cast(value, Text)))
+
 
     __table_args__ = (
         Index('ix_synonym_value_ts', func.to_tsvector('english', value), postgresql_using='gist'),

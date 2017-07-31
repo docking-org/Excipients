@@ -121,12 +121,15 @@ def get_excipients(cls, this_request,
         if re.match(r"(\d+)\-(\d+)\-(\d+)", q) or re.match(r"(\w+)(\d+)", q):
             constraints.append(cls.synonyms.any(ExcipientSynonym.value.match(q)))
         else:
+            haystack = func.to_tsvector('english', ExcipientSynonym.value)
+            needle = func.plainto_tsquery('english', q)
+            constraints.append(cls.synonyms.any(haystack.op('@@')(needle)))
             #if '&' in q or '|' in q:
             #constraints.append(cls.name.match(q))
             #else:
-            haystack = func.to_tsvector('english', cls.name)
-            needle = func.plainto_tsquery('english', q)
-            constraints.append(haystack.op('@@')(needle))
+            # haystack = func.to_tsvector('english', cls.name)
+            # needle = func.plainto_tsquery('english', q)
+            # constraints.append(haystack.op('@@')(needle))
 
     if 'route' in this_request.args:
         route = this_request.args['route']
@@ -381,14 +384,7 @@ def substance_detail(token):
     constraints.append(Excipient.substances.any(Substance.substance_id.in_((substance.substance_id,))))
     excipients=Excipient.query.filter(*constraints)
 
-    # excipients=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
-    #     Substance.token == substance_token)
-
-    # excipients_count=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
-    #     Substance.token == substance_token).distinct().count()
-
     excipients_count= excipients.count()
-
     brands_count= substance.brands.count()
 
     return render_template('excipients/substance_detail.html',
@@ -449,12 +445,7 @@ def brands_list():
 
 @app.route('/product/<token>/')
 def brand_detail(token):
-    # brand_id=None
-    # brand=None
-    # if 'id' in request.args:
-    #     brand_id=int(request.args['id'])
-    #     brand = Brand.query.filter(Brand.brand_id == brand_id).first()
-    # else:
+
     brand_token=str(token)
     brand=Brand.query.filter(Brand.token == brand_token).first()
 

@@ -314,16 +314,25 @@ def pull_substance_zincids(url='http://zinc15.docking.org', wipe=False, verbose=
 
 @manager.command
 def format_casnumbers():
-    """
-    Parse the original excipients data file to annotate loaded excipients
-    Expected fields: name, route, form, cas, unii, potency_amount, potency_units
 
-    :param excipients: CSV file or stream to read raw excipient data from (to annotate)
-    :param wipe: Will wipe all existing data first (not usually needed)
+    return actions.format_casnumbers(logger=current_app.logger)
+
+
+@manager.option('synonym', nargs='?', default='-', type=argparse.FileType('r'), help="UNII synonyms file to load")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def parse_synonym_names(synonym=sys.stdin, verbose=False):
+    """
+    Parse the original UNII synonyms file.
+    https://fdasis.nlm.nih.gov/srs/jsp/srs/uniiListDownload.jsp
+    Expected fields:
+
+    :param excipients: CSV file or stream to read synonyms name data from
     :param verbose: Make lots of noise
     :return:
     """
-    return actions.format_casnumbers(logger=current_app.logger)
+    return actions.parse_synonym_names(source=synonym,
+                                       verbose=verbose,
+                                       logger=current_app.logger)
 
 
 manager.add_command('server', Server(port=app.config.get('PORT', 8099), host='0.0.0.0'))

@@ -87,15 +87,15 @@
                         <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false">
 {#                            <strong>Filter</strong>:#}
-{#                            {% if request.args.get('route') %}#}
-{#                                {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'select') | title }}#}
-{#                            {% elif request.args.get('function') %}#}
-{#                                {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'select')}}#}
-{#                             {% elif request.args.get('status') %}#}
-{#                                {{ (('Status: ' + request.args.get('status', '').split('|')[0]) or 'select') }}#}
-{#                            {% else %}#}
+                            {% if request.args.get('route') %}
+                                {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'select') | title }}
+                            {% elif request.args.get('function') %}
+                                {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'select')}}
+                             {% elif request.args.get('status') %}
+                                {{ (('Status: ' + request.args.get('status', '').split('|')[0]) or 'select') }}
+                            {% else %}
                                   {{ 'select' | title }}
-{#                            {% endif %}#}
+                            {% endif %}
                             <span class="caret"></span>
                         </button>
 
