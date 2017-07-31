@@ -26,7 +26,11 @@ from sqlalchemy import (
     Integer,
     String,
     text,
-    literal, and_, Numeric, Enum)
+    literal,
+    and_,
+    Numeric,
+    Enum,
+    join)
 from sqlalchemy.dialects.postgresql import (
     ARRAY,
     JSONB,
@@ -38,7 +42,10 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from rdalchemy import Mol
 from sqlalchemy.orm import (
     foreign,
-    column_property
+    column_property,
+)
+from sqlalchemy.schema import (
+    PrimaryKeyConstraint
 )
 
 from werkzeug.utils import cached_property
@@ -586,6 +593,10 @@ class ExcipientDosage(Model):
         Index('ix_dosage_form_ts', func.to_tsvector('english', form), postgresql_using='gist'),
     )
 
+    __table_args = (
+        Index('ix_dosage_route_ts', func.to_tsvector('english', route), postgresql_using='gist'),
+    )
+
     excipient = relationship(Excipient,
                              primaryjoin=Excipient.excipient_id == excipient_fk,
                              uselist=False,
@@ -616,12 +627,12 @@ class ExcipientDosage(Model):
                ' route={0.route!r}, form={0.form!r})'.format(self)
 
 
-brand_excipient_association = db.Table('brand_excipient',
-                                       db.Column('excipient_id', ForeignKey('excipient.excipient_id'),
-                                                 nullable=False, index=True),
-                                       db.Column('brand_id', ForeignKey('brand.brand_id'),
-                                                 nullable=False, index=True),
-                                       db.PrimaryKeyConstraint('excipient_id', 'brand_id'))
+# brand_excipient_association = db.Table('brand_excipient',
+#                                        db.Column('excipient_id', ForeignKey('excipient.excipient_id'),
+#                                                  nullable=False, index=True),
+#                                        db.Column('brand_id', ForeignKey('brand.brand_id'),
+#                                                  nullable=False, index=True),
+#                                        db.PrimaryKeyConstraint('excipient_id', 'brand_id'))
 
 
 
@@ -639,6 +650,23 @@ class Brand(Model):
 
     _lower_name = column_property(func.replace(func.lower(cast(name, Text)), ' ', '+'))
 
+    excipients = relationship(Excipient,
+                          secondary=lambda: BrandExcipientMap.__table__,
+                          primaryjoin=lambda: Brand.brand_id == BrandExcipientMap.brand_fk,
+                          secondaryjoin=lambda: BrandExcipientMap.excipient_fk == Excipient.excipient_id,
+                          viewonly=True,
+                          uselist=True,
+                          innerjoin=True,
+                          lazy='dynamic',
+                          backref=backref('brands',
+                                          viewonly=True,
+                                          uselist=True,
+                                          innerjoin=True,
+                                          lazy='dynamic',
+                                          order_by=(name)
+                                          ))
+
+
     # substance_fk = Column('substance_fk', ForeignKey(Substance.substance_id), index=True, nullable=True)
 
     # substance = relationship(Substance,
@@ -651,10 +679,10 @@ class Brand(Model):
     # It builds back reference to Excipient table so that
     # you can access brands data as Excipient.brands
 
-    excipients = relationship('Excipient',
-                             secondary=brand_excipient_association,
-                             lazy='dynamic',
-                             backref='brands')
+    # excipients = relationship('Excipient',
+    #                          secondary=brand_excipient_association,
+    #                          lazy='dynamic',
+    #                          backref='brands')
 
     __table_args__ = (
         Index('ix_brand_name_text', func.to_tsvector('english', name), postgresql_using='gist'),
@@ -672,12 +700,37 @@ class Brand(Model):
         return token
 
 
-substance_brand_association = db.Table('substance_brand',
-                                       db.Column('substance_id', ForeignKey('substance.substance_id'),
-                                                 nullable=False, index=True),
-                                       db.Column('brand_id', ForeignKey('brand.brand_id'),
-                                                 nullable=False, index=True),
-                                       db.PrimaryKeyConstraint('substance_id', 'brand_id'))
+# substance_brand_association = db.Table('substance_brand',
+#                                        db.Column('substance_id', ForeignKey('substance.substance_id'),
+#                                                  nullable=False, index=True),
+#                                        db.Column('brand_id', ForeignKey('brand.brand_id'),
+#                                                  nullable=False, index=True),
+#                                        db.PrimaryKeyConstraint('substance_id', 'brand_id'))
+
+
+class BrandExcipientMap(Model):
+    __tablename__='brand_excipient'
+    brand_fk = Column('brand_id', ForeignKey(Brand.brand_id), nullable=False, index=True)
+    excipient_fk = Column('excipient_id', ForeignKey(Excipient.excipient_id), nullable=False, index=True)
+
+    __table_args__= (PrimaryKeyConstraint(brand_fk, excipient_fk),)
+
+
+    excipient = relationship(Excipient,
+                             primaryjoin=Excipient.excipient_id == excipient_fk,
+                             viewonly=True,
+                             uselist=False,
+                             innerjoin=True)
+
+
+    brand = relationship(Brand,
+                             primaryjoin=Brand.brand_id == brand_fk,
+                             viewonly=True,
+                             uselist=False,
+                             innerjoin=True)
+
+    def __repr__(self):
+        return "<BrandExcipientMap excipient_fk={0.excipient_fk!r}, brand_fk={0.brand_fk!r}>".format(self)
 
 
 class Substance(MoleculeMixin, Model):
@@ -689,10 +742,43 @@ class Substance(MoleculeMixin, Model):
     structure = Column('smiles', Mol, nullable=True, default=None)
     zincids = Column('zincids', Integer, nullable=True, default=None)
 
-    brands = relationship('Brand',
-                          secondary=substance_brand_association,
+    # brands = relationship(Brand,
+    #                       secondary=substance_brand_association,
+    #                       lazy='dynamic',
+    #                       backref='substances')
+
+    brands = relationship(Brand,
+                          secondary=lambda: SubstanceBrandMap.__table__,
+                          primaryjoin=lambda: Substance.substance_id == SubstanceBrandMap.substance_fk,
+                          secondaryjoin=lambda: SubstanceBrandMap.brand_fk == Brand.brand_id,
+                          viewonly=True,
+                          uselist=True,
+                          innerjoin=True,
                           lazy='dynamic',
-                          backref='substances')
+                          backref=backref('substances',
+                                          viewonly=True,
+                                          uselist=True,
+                                          innerjoin=True,
+                                          lazy='dynamic',
+                                          order_by=(name)
+                          ))
+
+    excipients = relationship(Excipient,
+                                  secondary=lambda: join(BrandExcipientMap, SubstanceBrandMap,
+                                                         BrandExcipientMap.brand_fk == SubstanceBrandMap.brand_fk),
+                                  primaryjoin=lambda: and_(SubstanceBrandMap.substance_fk == Substance.substance_id,
+                                                           SubstanceBrandMap.brand_fk == BrandExcipientMap.brand_fk),
+                                  secondaryjoin=lambda: BrandExcipientMap.excipient_fk == Excipient.excipient_id,
+                                  viewonly=True,
+                                  uselist=True,
+                                  innerjoin=True,
+                                  lazy='dynamic',
+                                  backref=backref('substances',
+                                                  viewonly=True,
+                                                  uselist=True,
+                                                  innerjoin=True,
+                                                  lazy='dynamic')
+                                  )
 
     _lower_name = column_property(func.replace(func.lower(cast(name, Text)), ' ', '+'))
 
@@ -711,6 +797,28 @@ class Substance(MoleculeMixin, Model):
     )
 
 
+class SubstanceBrandMap(Model):
+    __tablename__='substance_brand'
+
+    substance_fk = Column('substance_id', ForeignKey(Substance.substance_id), nullable=False, index=True)
+    brand_fk = Column('brand_id', ForeignKey(Brand.brand_id), nullable=False, index=True)
+
+    __table_args__= (PrimaryKeyConstraint(substance_fk, brand_fk), )
+
+    substance = relationship(Substance,
+                             primaryjoin=Substance.substance_id == substance_fk,
+                             viewonly=True,
+                             uselist=False,
+                             innerjoin=True)
+
+    brand = relationship(Brand,
+                             primaryjoin=Brand.brand_id == brand_fk,
+                             viewonly=True,
+                             uselist=False,
+                             innerjoin=True)
+
+    def __repr__(self):
+        return "<SubstanceBrandMap substance_fk={0.substance_fk!r}, brand_fk={0.brand_fk!r}>".format(self)
 
 
 class ExcipientSynonym(Model):

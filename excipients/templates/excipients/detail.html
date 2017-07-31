@@ -377,9 +377,33 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             </a>
                         </li>
                         <li class="list-group-item">
+                            <a href=" https://www.ncbi.nlm.nih.gov/pubmed/?term={{ excipient._lower_name }}"
+                               target="_blank">
+                                PubMed
+                            </a>
+                        </li>
+                        <li class="list-group-item">
                             <a href="https://api.fda.gov/drug/label.json?limit=100&search={{ 'effective_time:[19600101 TO 20160106] AND inactive_ingredient:"%s"' | format(excipient._lower_name)}}"
                                target="_blank">
                                 Raw OpenFDA
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="https://echa.europa.eu/addressing-chemicals-of-concern"
+                               target="_blank">
+                                ECHA
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="https://toxnet.nlm.nih.gov/"
+                               target="_blank">
+                                ToxNet
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="http://apps.who.int/food-additives-contaminants-jecfa-database/search.aspx"
+                               target="_blank">
+                                JECFA
                             </a>
                         </li>
                     </ul>

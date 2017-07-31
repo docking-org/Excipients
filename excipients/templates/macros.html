@@ -108,6 +108,20 @@
                                         <li><a href="{{ url_for(request.endpoint, route='oral', **request.view_args) }}">Oral</a></li>
                                         <li><a href="{{ url_for(request.endpoint, route='intravenous|iv', **request.view_args) }}">Intravenous</a></li>
                                         <li><a href="{{ url_for(request.endpoint, route='topical', **request.view_args) }}">Topical</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='ophthalmic', **request.view_args) }}">Ophthalmic</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='iv(infusion)', **request.view_args) }}">IV(Infusion)</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='intramuscular', **request.view_args) }}">Intramuscular</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='vaginal', **request.view_args) }}">Vaginal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='subcutaneous', **request.view_args) }}">Subcutaneous</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='transdermal', **request.view_args) }}">Transdermal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='im', **request.view_args) }}">IM-IV</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='rectal', **request.view_args) }}">Rectal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='nasal', **request.view_args) }}">Nasal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='sublingual', **request.view_args) }}">Sublingual</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='buccal', **request.view_args) }}">Buccal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='auricular', **request.view_args) }}">Auricular (OTIC)</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='inhalation', **request.view_args) }}">Inhalation</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='others', **request.view_args) }}">Others</a></li>
                                 </ul>
                             </li>
                             <li class="dropdown-submenu">
@@ -197,8 +211,6 @@
 </div>
 {% endmacro %}
 
-
-
 {%- macro render_smiles_search(search, label='') %}
 <div class="col-sm-5 text-center">
   {% if search %}
@@ -224,7 +236,6 @@
     </div>
 </div>
 {% endmacro %}
-
 
 {% macro render_disqus_config(identifier, shortname, title=None, url=None, category=None) %}
 <script type="text/javascript">

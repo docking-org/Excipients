@@ -49,6 +49,23 @@ from .helpers import (
     extract_query_mol,
 )
 
+ROUTE_KINDS=['ORAL',
+             'TOPICAL',
+             'INTRAVENOUS',
+             'OPHTHALMIC',
+             'IV(INFUSION)',
+             'INTRAMUSCULAR',
+             'VAGINAL',
+             'SUBCUTANEOUS',
+             'TRANSDERMAL',
+             'IM - IV',
+             'RECTAL',
+             'NASAL',
+             'SUBLINGUAL',
+             'BUCCAL',
+             'AURICULAR',
+             'INHALATION',
+             ]
 
 def get_excipients(cls, this_request,
                    constraints=None,
@@ -112,7 +129,11 @@ def get_excipients(cls, this_request,
             constraints.append(haystack.op('@@')(needle))
 
     if 'route' in this_request.args:
-        constraints.append(cls.dosages.any(ExcipientDosage.route.match(this_request.args['route'])))
+        route = this_request.args['route']
+        if route=='others':
+            constraints.append(cls.dosages.any(~ExcipientDosage.route.in_(ROUTE_KINDS)))
+        else:
+            constraints.append(cls.dosages.any(ExcipientDosage.route.match(this_request.args['route'])))
 
     if 'function' in this_request.args:
         constraints.append(cls.functions.any(ExcipientFunction.function_type.match(this_request.args['function'])))
@@ -257,32 +278,35 @@ def excipient_detail(token):
     if excipient is None:
         raise abort(404)
 
-    brands = excipient.brands
+    substances = db.session.query(Brand.brand_id, Brand.name.label('brand_name'), Brand.token.label('brand_token'),
+                                  Substance.substance_id, Substance.name.label('substance_name'), Substance.token.label('substance_token'),
+                                  Substance.zincids, Substance.structure,
+                                  Excipient.excipient_id). \
+        join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(
+        Excipient.excipient_id == excipient.excipient_id).order_by(Brand.brand_id, Substance.substance_id).all()
+
     substance_dict = dict()
     brand_dict = defaultdict(list)
 
-    for brand in brands:
+    if substances is not None:
+        substance_list = []
+        brand_names = {}
+        brand_id = None
+        for substance in substances:
+            if brand_id != substance.brand_id:
+                if substance_list:
+                    substance_name = ','.join(substance_list)
+                    if substance_name not in substance_dict:
+                        substance_dict[substance_name] = substance_list
+                    brand_dict[substance_name].append(brand_names)
+                    substance_list = []
+                    brand_names = {}
 
-        # substances = db.session.query(Substance.substance_id, Substance.name.label('substance_name'),
-        #                               Substance.zincids, Substance.structure,
-        #                               Brand.brand_id, Brand.name,
-        #                               Excipient.excipient_id). \
-        #     join(Brand, Substance.brands).join(Excipient, Brand.excipients).filter(Brand.brand_id==brand.brand_id).filter(
-        #     Excipient.excipient_id == excipient.excipient_id).all()
-        substances = db.session.query(Substance.substance_id, Substance.name.label('substance_name'), Substance.token.label('substance_token'),
-                                      Brand.brand_id, Brand.name, Brand.token). \
-            join(Brand, Substance.brands).filter(Brand.brand_id == brand.brand_id).all()
-
-        if substances is not None:
-            substance_list = []
-            for substance in substances:
-                substance_list.append(str(substance.substance_name))
-            substance_name = ','.join(substance_list)
-            if substance_name not in substance_dict:
-                substance_dict[substance_name] = substance_list
-
-            brand_dict[substance_name].append({'brand_name': str(brand.name), 'brand_id': brand.brand_id, 'brand_token': brand.token})
-            # brand_dict[substance_name].append(str(brand.name))
+            substance_list.append(str(substance.substance_name))
+            brand_id = substance.brand_id
+            brand_names['brand_id'] = str(substance.brand_id)
+            brand_names['brand_name'] = str(substance.brand_name)
+            brand_names['brand_token'] = str(substance.brand_token)
 
     if 'download' not in request.args:
 
@@ -328,7 +352,7 @@ def substances_list():
         sort_on = str(request.args['sort_on'])
         if sort_on=='name':
             sorting = Substance.name
-            brands = substances.order_by(sorting)
+            substances = substances.order_by(sorting)
 
     if 'download' not in request.args:
         substances = substances.paginate(page=page, per_page=per_page)
@@ -352,12 +376,18 @@ def substances_list():
 @app.route('/api/<token>/')
 def substance_detail(token):
     substance_token=str(token)
+    constraints = []
     substance=Substance.query.filter(Substance.token==substance_token).first()
-    excipients=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
-        Substance.token == substance_token)
+    constraints.append(Excipient.substances.any(Substance.substance_id.in_((substance.substance_id,))))
+    excipients=Excipient.query.filter(*constraints)
 
-    excipients_count=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
-        Substance.token == substance_token).distinct().count()
+    # excipients=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
+    #     Substance.token == substance_token)
+
+    # excipients_count=Excipient.query.join(Brand, Excipient.brands).join(Substance, Brand.substances).filter(
+    #     Substance.token == substance_token).distinct().count()
+
+    excipients_count= excipients.count()
 
     brands_count= substance.brands.count()
 
@@ -429,7 +459,7 @@ def brand_detail(token):
     brand=Brand.query.filter(Brand.token == brand_token).first()
 
     excipient_count=brand.excipients.count()
-    substance_count=len(brand.substances)
+    substance_count=brand.substances.count()
 
     return render_template('excipients/brand_detail.html',
                            brand=brand,
