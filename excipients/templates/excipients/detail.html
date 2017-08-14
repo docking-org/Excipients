@@ -38,8 +38,9 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                 <dd>{{ synonym.value }}</dd>
                              {% endif %}
                         {% endfor %}
-                        <dt>NAME</dt>
+                        <dt class="">NAME</dt>
                             <dd>
+                                <div class="pre-scrollable">
                                 <ul class="list-inline list-inline-delimited">
                                   {% for synonym in excipient.synonym_entries %}
                                    {% if synonym.kind=='COMPOUND' %}
@@ -49,6 +50,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                    {% endif %}
                                   {% endfor %}
                                 </ul>
+                                </div>
                             </dd>
 
                         <dt>ZINC ID(s)</dt>

@@ -88,19 +88,19 @@
                                 aria-haspopup="true" aria-expanded="false">
 {#                            <strong>Filter</strong>:#}
                             {% if request.args.get('route') %}
-                                {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'select') | title }}
+                                {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'Filter') | title }}
                             {% elif request.args.get('function') %}
-                                {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'select')}}
+                                {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'Filter')}}
                              {% elif request.args.get('status') %}
-                                {{ (('Status: ' + request.args.get('status', '').split('|')[0]) or 'select') }}
+                                {{ (('Status: ' + request.args.get('status', '').split('|')[0]) or 'Filter') }}
                             {% else %}
-                                  {{ 'select' | title }}
+                                  {{ 'Filter' | title }}
                             {% endif %}
                             <span class="caret"></span>
                         </button>
 
                         <ul class="dropdown-menu" role="menu">
-                            <li><a href="{{ url_for(request.endpoint, **request.view_args) }}">Any</a></li>
+                            <li><a href="{{ url_for(request.endpoint, **request.view_args) }}">None</a></li>
                             <li role="separator" class="divider"></li>
                             <li class="dropdown-submenu">
                                 <a tabindex="-1" href="#">Route</a>
