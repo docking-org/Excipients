@@ -1,7 +1,7 @@
 from collections import OrderedDict
 from collections import defaultdict
 import re
-
+import requests
 from rdalchemy.rdalchemy import tanimoto_threshold
 from flask import(
     abort,
@@ -11,6 +11,9 @@ from flask import(
     request,
     current_app,
     make_response,
+    redirect,
+    jsonify
+
 )
 from sqlalchemy import (
     func,
@@ -47,6 +50,7 @@ from .actions import (
 from .helpers import (
     draw_mol,
     extract_query_mol,
+    SearchForm
 )
 
 ROUTE_KINDS=['ORAL',
@@ -118,18 +122,18 @@ def get_excipients(cls, this_request,
 
     elif 'q' in this_request.args and approach in ('name', 'any'):
         q = str(this_request.args['q'])
-        if re.match(r"(\d+)\-(\d+)\-(\d+)", q) or re.match(r"(\w+)(\d+)", q) or ('&' in q) or ('|' in q) :
-            constraints.append(cls.synonyms.any(ExcipientSynonym.value.match(q)))
-        else:
-            haystack = func.to_tsvector('english', ExcipientSynonym.value)
-            needle = func.plainto_tsquery('english', q)
-            constraints.append(cls.synonyms.any(haystack.op('@@')(needle)))
-            #if '&' in q or '|' in q:
-            #constraints.append(cls.name.match(q))
-            #else:
-            # haystack = func.to_tsvector('english', cls.name)
-            # needle = func.plainto_tsquery('english', q)
-            # constraints.append(haystack.op('@@')(needle))
+        # if re.match(r"(\d+)\-(\d+)\-(\d+)", q) or re.match(r"(\w+)(\d+)", q) or ('&' in q) or ('|' in q) :
+            # constraints.append(cls.synonyms.any(ExcipientSynonym.value.match(q)))
+        # else:
+        haystack = func.to_tsvector('english', ExcipientSynonym.value)
+        needle = func.plainto_tsquery('english', q)
+        constraints.append(cls.synonyms.any(haystack.op('@@')(needle)))
+        #if '&' in q or '|' in q:
+        #constraints.append(cls.name.match(q))
+        #else:
+        # haystack = func.to_tsvector('english', cls.name)
+        # needle = func.plainto_tsquery('english', q)
+        # constraints.append(haystack.op('@@')(needle))
 
     if 'route' in this_request.args:
         route = this_request.args['route']
@@ -188,6 +192,11 @@ def draw():
     else:
         return draw_mol(structure, format='png', variant=variant)
 
+# @app.route('/autocomplete/keys.json')
+# def autocomplete_key(self):
+#     form = SearchForm(request.values)
+#     text = form.q.data
+#     print('form.text: ', text)
 ######################################################################################################################
 
 
@@ -500,6 +509,19 @@ def convert_to_molfile():
         return make_response(molfile, 200, {'mime_type': 'chemical/x-mdl-molfile'})
     else:
         return make_response('', 204)
+
+
+@app.route('/proxy/autocomplete.json')
+def autocomplete_key():
+    q = request.args.get('q', '')
+    list = []
+    json_synonyms = {}
+    synonyms = db.session.query(ExcipientSynonym.value).filter(ExcipientSynonym.value.startswith(q.upper())).all()
+    for synonym in synonyms:
+        list.append(synonym.value)
+    json_synonyms['synonyms']=list
+    return make_response(json.dumps(json_synonyms), 200, {'mime_type': 'application/json'})
+
 
 @app.route('/robots.txt')
 def static_from_root():

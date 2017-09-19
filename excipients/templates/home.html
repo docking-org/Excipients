@@ -76,16 +76,22 @@
 
                         <p>Explore excipients that are rarely used.</p>
                     </div>
-
                 </div>
             </div>
             <div class="col-md-6">
                 <h2 class="hidden-lg hidden-md">Search</h2>
-                <form action="{{ url_for('.search_excipients') }}" method="GET" class="form-horizontal">
+                <form action="{{ url_for('.search_excipients') }}"
+                      method="GET"
+                      class="form-horizontal">
                     <div class="form-group form-group-lg input-group">
                         <label for="query" class="sr-only">SMILES</label>
-                        <input class="form-control"
+                        <input class="form-control typeahead"
+                               data-provide="typeahead"
+                               type="text"
                                id="query"
+                               value="{{ request.values.get('q') or '' }}"
+                               autocomplete="off"
+{#                               data-source='["One", "Two", "Three"]'#}
                                placeholder="Excipient Name, SMILES, SMARTS, CAS or UNII"
                                name="q">
                         <div class="input-group-btn">
@@ -177,6 +183,15 @@
             'initialStructure': "{{ request.args.get('smiles', '') }}",
             'convertStructureUrl': convertUrl,
             'keypressDelay': 450
+        });
+
+        smilesField.typeahead({
+            source: function (query, process) {
+                return $.getJSON('/proxy/autocomplete.json?q=' + query, function (data) {
+                    return process(data.synonyms);
+                });
+            },
+
         });
 
         substructButton.click(function(){

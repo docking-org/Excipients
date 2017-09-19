@@ -40,7 +40,9 @@ assets.register("js_all", Bundle(
     "libs/jQuery/dist/jquery.js",
     "libs/jquery-migrate-1.2.1.js",
     "libs/bootstrap/dist/js/bootstrap.js",
-    "libs/typeahead.bundle.js",
+    # "libs/typeahead.bundle.js",
+    "libs/bootstrap-select/dist/js/bootstrap-select.js",
+    "libs/bootstrap3-typeahead.js",
     "libs/jsme-20150528/jsme.nocache.js",
     "js/plugins.js",
     output="public/js/common.js"

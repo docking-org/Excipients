@@ -38,14 +38,14 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                 <dd>{{ synonym.value }}</dd>
                              {% endif %}
                         {% endfor %}
-                        <dt class="">NAME</dt>
+                        <dt class="">SYNONYMS</dt>
                             <dd>
                                 <div class="synonyms-pre-scrollable">
                                 <ul class="list-inline list-inline-delimited">
                                   {% for synonym in excipient.synonym_entries %}
                                    {% if synonym.kind=='COMPOUND' %}
                                         <li>
-                                            {{synonym._lower_name}}
+                                            {{synonym._lower_name | title}}
                                         </li>
                                    {% endif %}
                                   {% endfor %}
@@ -424,6 +424,12 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                 JECFA
                             </a>
                         </li>
+{#                        <li class="list-group-item">#}
+{#                            <a href="{{ url_for('.redirect_to_jecfa', term=excipient._lower_name)}}"#}
+{#                               target="_blank">#}
+{#                                JECFA#}
+{#                            </a>#}
+{#                        </li>#}
                         <li class="list-group-item">
                             <a href="http://www.fao.org/search/en/?q={{ excipient._lower_name }}"
                                target="_blank">

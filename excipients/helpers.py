@@ -64,7 +64,6 @@ IMAGE_URL_ENDPOINTS = {
     NonExcipient: ('draw', 'smiles', 'smiles'),
 }
 
-
 def get_mol_name(mol, default=None):
     if mol.HasProp('_Name'):
         return mol.GetProp('_Name')
