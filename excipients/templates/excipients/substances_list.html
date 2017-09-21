@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "macros.html" import render_navigation_substance with context %}
+{% from "macros.html" import autocomplete_substances with context %}
 {% from "excipients/macros.html" import render_substance_table with context %}
 {% block content_class %}container-fluid{% endblock %}
 {% block content %}
@@ -8,4 +9,7 @@
     {{ render_substance_table(substances) }}
     {{ render_navigation_substance(substances) }}
 </div>
+{% endblock %}
+{% block js %}
+    {{ autocomplete_substances() }}
 {% endblock %}

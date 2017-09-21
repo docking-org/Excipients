@@ -154,8 +154,14 @@
             <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
             <div class="col-sm-12">
                 <div class="input-group input-group-full">
-                    <input type="text" class="form-control name-lookup"
-                           id="lookup-{{ label }}" name="q"
+                    <input class="form-control typeahead"
+                           data-provide="typeahead"
+                           type="text"
+{#                           id="lookup-{{ label }}"#}
+                           id="lookup-excipients"
+                           value="{{ request.values.get('q') or '' }}"
+                           name="q"
+                           autocomplete="off"
                            placeholder="Search for excipients">
                 </div>
             </div>
@@ -178,14 +184,21 @@
                                       {{ 'Product: '}}
                         </button>
                     </div>
-                    <input type="text" class="form-control name-lookup"
-                           id="lookup-{{ label }}" name="q"
-                           placeholder="Search">
+                    <input class="form-control typeahead"
+                           data-provide="typeahead"
+                           type="text"
+{#                           id="lookup-{{ label }}"#}
+                           id="lookup-products"
+                           value="{{ request.values.get('q') or '' }}"
+                           name="q"
+                           autocomplete="off"
+                           placeholder="Search for products">
                 </div>
             </div>
         </div>
     </form>
 </div>
+
 {% endmacro %}
 
 {%- macro render_name_lookup_substance(lookup, label='') %}
@@ -201,9 +214,15 @@
                                       {{ 'API: '}}
                         </button>
                     </div>
-                    <input type="text" class="form-control name-lookup"
-                           id="lookup-{{ label }}" name="q"
-                           placeholder="Search">
+                    <input class="form-control typeahead"
+                           data-provide="typeahead"
+                           type="text"
+{#                           id="lookup-{{ label }}"#}
+                           id="lookup-substances"
+                           value="{{ request.values.get('q') or '' }}"
+                           name="q"
+                           autocomplete="off"
+                           placeholder="Search for APIs">
                 </div>
             </div>
         </div>
@@ -225,6 +244,59 @@
   {% endif %}
 </div>
 {% endmacro %}
+
+{% macro autocomplete_excipients() %}
+<script type="text/javascript">
+    (function($) {
+        var queryField = $("#lookup-excipients");
+
+        queryField.typeahead({
+           source: function (query, process) {
+               return $.getJSON('/proxy/excipients/autocomplete.json?q=' + query, function (data) {
+                    return process(data.synonyms);
+               });
+           },
+        });
+
+    })(jQuery);
+</script>
+{% endmacro %}
+
+{% macro autocomplete_products() %}
+<script type="text/javascript">
+    (function($) {
+        var queryField = $("#lookup-products");
+
+        queryField.typeahead({
+           source: function (query, process) {
+               return $.getJSON('/proxy/products/autocomplete.json?q=' + query, function (data) {
+                    return process(data.names);
+               });
+           },
+        });
+
+    })(jQuery);
+</script>
+{% endmacro %}
+
+{% macro autocomplete_substances() %}
+<script type="text/javascript">
+    (function($) {
+        var queryField = $("#lookup-substances");
+
+        queryField.typeahead({
+           source: function (query, process) {
+               return $.getJSON('/proxy/substances/autocomplete.json?q=' + query, function (data) {
+                    return process(data.names);
+               });
+           },
+        });
+
+    })(jQuery);
+</script>
+{% endmacro %}
+
+
 
 {% macro render_disqus() %}
 <div class="panel panel-default" id="comments">

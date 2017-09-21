@@ -49,8 +49,7 @@ from .actions import (
 
 from .helpers import (
     draw_mol,
-    extract_query_mol,
-    SearchForm
+    extract_query_mol
 )
 
 ROUTE_KINDS=['ORAL',
@@ -511,8 +510,8 @@ def convert_to_molfile():
         return make_response('', 204)
 
 
-@app.route('/proxy/autocomplete.json')
-def autocomplete_key():
+@app.route('/proxy/excipients/autocomplete.json')
+def excipients_autocomplete_key():
     q = request.args.get('q', '')
     list = []
     json_synonyms = {}
@@ -522,6 +521,27 @@ def autocomplete_key():
     json_synonyms['synonyms']=list
     return make_response(json.dumps(json_synonyms), 200, {'mime_type': 'application/json'})
 
+@app.route('/proxy/products/autocomplete.json')
+def products_autocomplete_key():
+    q = request.args.get('q', '')
+    list = []
+    json_names = {}
+    names = db.session.query(Brand.name).filter(Brand.name.startswith(q.lower())).all()
+    for name in names:
+        list.append(name.name)
+    json_names['names']=list
+    return make_response(json.dumps(json_names), 200, {'mime_type': 'application/json'})
+
+@app.route('/proxy/substances/autocomplete.json')
+def substances_autocomplete_key():
+    q = request.args.get('q', '')
+    list = []
+    json_names = {}
+    names = db.session.query(Substance.name).filter(Substance.name.startswith(q.upper())).all()
+    for name in names:
+        list.append(name.name)
+    json_names['names']=list
+    return make_response(json.dumps(json_names), 200, {'mime_type': 'application/json'})
 
 @app.route('/robots.txt')
 def static_from_root():
