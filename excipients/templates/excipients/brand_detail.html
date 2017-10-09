@@ -4,28 +4,26 @@
 
 {% block content %}
     <!-- Add Compound view header -->
-    <div class="excipient body-content">
+    <div class="brand body-content">
         <div class="row">
-            <div class="col-md-10">
-                <div>
-                    <h1 class="text-center">
+            <div class="col-md-12">
+                 <div>
+                    <h1>
                         <a href="https://www.drugs.com/search.php?searchterm={{brand.name}}" target="_blank">
                             {{  brand.name | title}}
                         </a>
                     </h1>
-                    <div class='panel-body text-center' >
-                        <h4>
+                    <div class='panel-body'>
+                        <h3>
+                             Product manufactured by
                             <a href="#">
-                                Manufacturer - {{ brand.manufacturer | title}}
+                                {{ brand.manufacturer | title}}
                             </a>
-                        </h4>
+                        </h3>
 		            </div>
                 </div>
-
                 <div class="panel panel-default panel-scrollable">
-
                     <table class="table table-striped table-condensed table-hover table-responsive table-numeric">
-
                         <thead>
                             <tr class="panel-heading">
                                 <th title="Approved Date">Approved Date</th>
@@ -46,14 +44,44 @@
                                     </a>,
                                     <a href="https://www.ncbi.nlm.nih.gov/pubmed/?term={{ brand._lower_name }}" target="_blank" >
                                         PubMed
+                                    </a>,
+                                    <a href="http://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=all&query={{ brand._lower_name}}"
+                                       target="_blank">
+                                        DailyMed
+                                    </a>,
+                                    <a href="https://api.fda.gov/drug/label.json?limit=100&search={{ 'effective_time:[19600101 TO 20160106] AND brand_name:"%s"' | format(brand._lower_name)}}"
+                                       target="_blank">
+                                        Raw OpenFDA
+                                    </a>,
+                                    <a href="https://echa.europa.eu/addressing-chemicals-of-concern"
+                                       target="_blank">
+                                        ECHA
+                                    </a>,
+                                    <a href="https://toxnet.nlm.nih.gov/cgi-bin/sis/search2/r?@database=toxline&database=dart&database=hsdb&database=ccris&database=genetox&database=iris&database=iter&database=lactmed&queryxxx={{ brand._lower_name }}&chemsyn=1&and=1"
+                                       target="_blank">
+                                        ToxNet
+                                    </a>,
+                                    <a href="http://apps.who.int/food-additives-contaminants-jecfa-database/search.aspx"
+                                       target="_blank">
+                                        JECFA
+                                    </a>,
+                                    <a href="http://www.fao.org/search/en/?q={{ brand._lower_name }}"
+                                       target="_blank">
+                                        FAO
+                                    </a>,
+                                    <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfcfr/CFRSearch.cfm"
+                                       target="_blank">
+                                        21 CFR
                                     </a>
                                 </td>
-
                             </tr>
                         </tbody>
                     </table>
                 </div>
-
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-12">
                 <div class="panel panel-default panel-scrollable">
                     <div class="panel-heading">
                         <h3 class="panel-title">
@@ -78,14 +106,11 @@
                 <div class="panel panel-default panel-scrollable">
                     <div class="panel-heading">
                         <h3 class="panel-title">
-                            Formulated Excipients
-                            ({{ excipient_count }} Total)
-
+                            All Formulated Excipients ({{ excipient_count }} Total)
                         </h3>
                     </div>
                     <div class="excipients-list">
-
-                        {% if brand.excipients %}
+                       {% if excipient_count != 0  %}
                         <table class="table">
                             <thead>
                                 <tr>
@@ -131,17 +156,18 @@
                                 {% endfor %}
                             </tbody>
                         </table>
-                        {% endif %}
+                    {% else %}
+                        <div> None </div>
+                    {% endif %}
                     </div>
                 </div>
-
                  <div class="panel panel-default panel-scrollable">
                         <div class="panel-heading">
                             <h3 class="panel-title">Active Ingredients ( {{ substance_count }} Total)
                             </h3>
                         </div>
                         <div class="substances-list">
-                            {% if brand.substances %}
+                            {% if substance_count != 0 %}
                             <table class="table">
                                 <thead>
                                     <tr>
@@ -159,7 +185,6 @@
                                                     {{ substance.name | title }}
                                                 </a>
                                             </td>
-
                                             <td>
                                                 {% if substance.smiles %}
                                                     <img src="{{ url_for('.draw', smiles=substance.smiles, variant='normal') }}"
@@ -177,17 +202,14 @@
                                     {% endfor %}
                                 </tbody>
                             </table>
+                            {% else %}
+                                <div> None </div>
                             {% endif %}
                         </div>
                  </div>
-
             </div>
-
         </div>
-
             {{ render_disqus() }}
-
-
     </div>
 {% endblock %}
 

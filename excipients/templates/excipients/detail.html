@@ -28,6 +28,12 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                 <div>
                     {{ render_excipient_smiles_field(excipient) }}
                 </div>
+                {% else %}
+                    <div class="clearfix">
+                        <a href="#comments" class="btn btn-default pull-right">Suggest One</a>
+                        No specific molecular structure known for this excipient.
+                    </div>
+                {% endif %}
 
                 <div>
 
@@ -86,12 +92,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                         </dd>
                     </dl>
                 </div>
-                {% else %}
-                    <div class="clearfix">
-                        <a href="#comments" class="btn btn-default pull-right">Suggest One</a>
-                        No specific molecular structure known for this excipient.
-                    </div>
-                {% endif %}
+
 
                 <div class="panel panel-default">
                     <div class="panel-heading">
@@ -183,8 +184,6 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                         {% endif %}
                     </div>
                 </div>
-
-
                 <div class="panel panel-default">
                     {% set zinc_purchasable_similarity = {'ecfp4_fp-tanimoto': excipient.smiles} | urlencode %}
                     {% set zinc_purchasable_url = 'http://zinc15.docking.org/substances/subsets/for-sale/?%s' | format(zinc_purchasable_similarity) %}
@@ -413,7 +412,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             </a>
                         </li>
                         <li class="list-group-item">
-                            <a href="https://toxnet.nlm.nih.gov/"
+                            <a href="https://toxnet.nlm.nih.gov/cgi-bin/sis/search2/r?@database=toxline&database=dart&database=hsdb&database=ccris&database=genetox&database=iris&database=iter&database=lactmed&queryxxx={{ excipient._lower_name }}&chemsyn=1&and=1"
                                target="_blank">
                                 ToxNet
                             </a>

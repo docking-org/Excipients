@@ -7,21 +7,20 @@ CERSI Excipients Browser - {{ substance.name | e }}
 {% block content %}
     <div class="substance body-content">
         <div class="row">
-            <div class="col-md-6">
+            <div class="col-md-8">
                 <div>
-                    <h1 class="text-center">
+                    <h1>
                         <a href="{{ url_for('.substance_detail', token=substance.name) }}"
                            title="Permalink to {{ substance.name }}">
                             {{  substance.name | title}}
                         </a>
                     </h1>
-                    <div class='panel-body text-center' >
-                        <h4>
+                    <div class='panel-body' >
+                        <h3>
                             Active Ingredient
-                        </h4>
+                        </h3>
 		            </div>
                 </div>
-
                 {% if substance.smiles %}
                 <div>
                     {{ render_substance_smiles_field(substance) }}
@@ -31,10 +30,9 @@ CERSI Excipients Browser - {{ substance.name | e }}
                         <dt>ZINC ID(s)</dt>
                         <dd>
                             <ul class="list-inline">
-{#                            {% for sub_id in substance.zincids %}#}
                                 <li><a href="http://zinc15.docking.org/substances/ZINC{{ substance.zincids | urlencode }}" target="_blank"
                                         >ZINC{{ substance.zincids }}</a></li>
-{#                            {% endfor %}#}
+
                             </ul>
                         </dd>
                         <dt>Availability</dt>
@@ -59,14 +57,58 @@ CERSI Excipients Browser - {{ substance.name | e }}
            </div>
         </div>
         <div class="row">
-            <div class="col-sm-10">
+            <div class="col-sm-12">
+                <div class="panel panel-default panel-scrollable">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">External Links</h3>
+                    </div>
+                    <div class="panel-body">
+                        <a href="https://www.google.com/search?q={{ substance._lower_name }}" target="_blank">
+                            Google
+                        </a> ,
+                        <a href="https://en.wikipedia.org/wiki/{{ substance._lower_name }}" target="_blank">
+                            Wikipedia
+                        </a>,
+                        <a href="https://www.ncbi.nlm.nih.gov/pubmed/?term={{ substance._lower_name }}" target="_blank" >
+                            PubMed
+                        </a>,
+                        <a href="http://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=all&query={{substance._lower_name}}"
+                           target="_blank">
+                            DailyMed
+                        </a>,
+                        <a href="https://api.fda.gov/drug/label.json?limit=100&search={{ 'effective_time:[19600101 TO 20160106] AND substance_name:"%s"' | format(substance._lower_name) }}"
+                           target="_blank">
+                            Raw OpenFDA
+                        </a>,
+                        <a href="https://echa.europa.eu/addressing-chemicals-of-concern"
+                           target="_blank">
+                            ECHA
+                        </a>,
+                        <a href="https://toxnet.nlm.nih.gov/cgi-bin/sis/search2/r?@database=toxline&database=dart&database=hsdb&database=ccris&database=genetox&database=iris&database=iter&database=lactmed&queryxxx={{ substance._lower_name }}&chemsyn=1&and=1"
+                           target="_blank">
+                            ToxNet
+                        </a>,
+                        <a href="http://apps.who.int/food-additives-contaminants-jecfa-database/search.aspx"
+                           target="_blank">
+                            JECFA
+                        </a>,
+                        <a href="http://www.fao.org/search/en/?q={{ substance._lower_name}}"
+                           target="_blank">
+                            FAO
+                        </a>,
+                        <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfcfr/CFRSearch.cfm"
+                           target="_blank">
+                            21 CFR
+                        </a>
+                    </div>
+                </div>
                 <div class="panel panel-default panel-scrollable">
                     <div class="panel-heading">
                         <h3 class="panel-title">All Co-Formulated Excipients ({{ excipients_count}} Total)
                         </h3>
                     </div>
                     <div class="excipients-list">
-                    {% if excipients %}
+                    {% if excipients_count != 0 %}
                     <table class="table">
                         <thead>
                             <tr>
@@ -115,16 +157,17 @@ CERSI Excipients Browser - {{ substance.name | e }}
                         </tbody>
 
                     </table>
+                    {% else %}
+                        <div>None</div>
                     {% endif %}
                    </div>
-
                 </div>
                 <div class="panel panel-default panel-scrollable">
                         <div class="panel-heading">
                             <h3 class="panel-title">Available Products ({{ brands_count }} Total)</h3>
                         </div>
                         <div class="brands-list">
-                        {% if substance.brands %}
+                        {% if brands_count != 0 %}
 
                             <table class="table">
                                 <thead>
@@ -157,16 +200,14 @@ CERSI Excipients Browser - {{ substance.name | e }}
                                     {% endfor %}
                                 </tbody>
                             </table>
-
+                        {% else %}
+                            <div>None</div>
                         {% endif %}
                         </div>
                 </div>
-
                 </div>
         </div>
-
        {{ render_disqus() }}
-
     </div>
 {% endblock %}
 
