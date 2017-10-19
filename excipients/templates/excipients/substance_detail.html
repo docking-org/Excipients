@@ -183,7 +183,7 @@ CERSI Excipients Browser - {{ substance.name | e }}
                                         <tr>
                                             <td title="Name">
                                                 {{loop.index}}.
-                                                <a href="{{  url_for('.brand_detail', token=brand.token) }}">
+                                                <a href="{{  url_for('.brand_detail', id=brand.brand_id) }}">
                                                     {{ brand.name | title}}
                                                 </a>
                                             </td>

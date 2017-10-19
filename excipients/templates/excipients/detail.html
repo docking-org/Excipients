@@ -317,7 +317,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                                                     {% set comma = joiner(" , ") %}
                                                     {% for brand in brand_dict[key]   %}
 {#                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand.brand_token, id=brand.brand_id) }}">{{ brand.brand_name | title}}</a>#}
-                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand.brand_token) }}">{{ brand.brand_name | title}}</a>
+                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', id=brand.brand_id) }}">{{ brand.brand_name | title}}</a>
 
                                                     {% endfor %}
                                                 </td>

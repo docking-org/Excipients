@@ -451,11 +451,12 @@ def brands_list():
         pass
 
 
-@app.route('/product/<token>/')
-def brand_detail(token):
+@app.route('/product/<id>/')
+def brand_detail(id):
 
-    brand_token=str(token)
-    brand=Brand.query.filter(Brand.token == brand_token).first()
+    # brand_token=str(token)
+    brand_id = int(id)
+    brand=Brand.query.filter(Brand.brand_id == brand_id).first()
 
     excipient_count=brand.excipients.count()
     substance_count=brand.substances.count()

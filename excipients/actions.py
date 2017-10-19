@@ -33,7 +33,7 @@ from .models import (
     load_substance_data_from_zinc,
     load_zincids_for_substances,
     populate_brand_and_substance_table,
-    populate_brand_details_table,
+    # populate_brand_details_table,
     load_data_from_fda,
     Brand,
     ExcipientFunction,
