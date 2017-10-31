@@ -32,7 +32,6 @@ CERSI Excipients Browser - {{ substance.name | e }}
                             <ul class="list-inline">
                                 <li><a href="http://zinc15.docking.org/substances/ZINC{{ substance.zincids | urlencode }}" target="_blank"
                                         >ZINC{{ substance.zincids }}</a></li>
-
                             </ul>
                         </dd>
                         <dt>Availability</dt>
@@ -45,8 +44,6 @@ CERSI Excipients Browser - {{ substance.name | e }}
                     </dl>
                 </div>
                 {%  endif %}
-
-
             </div>
             <div class="col-md-4">
                 <div class="pull-right no-thumbnail-caption">
@@ -80,7 +77,7 @@ CERSI Excipients Browser - {{ substance.name | e }}
                            target="_blank">
                             Raw OpenFDA
                         </a>,
-                        <a href="https://echa.europa.eu/addressing-chemicals-of-concern"
+                        <a href="https://echa.europa.eu/information-on-chemicals"
                            target="_blank">
                             ECHA
                         </a>,
@@ -118,7 +115,6 @@ CERSI Excipients Browser - {{ substance.name | e }}
                                 <th class="col-md-2">Status</th>
                             </tr>
                         </thead>
-
                         <tbody>
                             {% for excipient in excipients %}
                                 <tr>
@@ -148,10 +144,7 @@ CERSI Excipients Browser - {{ substance.name | e }}
                                               {{ status.status_type }}-{{ status.status_comment }}
                                             {% endfor %}
                                         {% endif %}
-
                                     </td>
-
-
                                 </tr>
                             {% endfor %}
                         </tbody>

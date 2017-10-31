@@ -191,13 +191,6 @@ def draw():
     else:
         return draw_mol(structure, format='png', variant=variant)
 
-# @app.route('/autocomplete/keys.json')
-# def autocomplete_key(self):
-#     form = SearchForm(request.values)
-#     text = form.q.data
-#     print('form.text: ', text)
-######################################################################################################################
-
 
 @app.route('/excipients/unresolved/')
 def unresolved_excipients_list():
@@ -516,7 +509,13 @@ def excipients_autocomplete_key():
     q = request.args.get('q', '')
     list = []
     json_synonyms = {}
-    synonyms = db.session.query(ExcipientSynonym.value).filter(ExcipientSynonym.value.startswith(q.upper())).all()
+    constraints = []
+    haystack = func.to_tsvector('english', ExcipientSynonym.value)
+    needle = func.plainto_tsquery('english', q)
+    # constraints.append(ExcipientSynonym.synonyms.any(haystack.op('@@')(needle)))
+    synonyms = db.session.query(ExcipientSynonym.value).filter(haystack.op('@@')(needle)).all()
+    # synonyms = db.session.query(ExcipientSynonym.value).filter(ExcipientSynonym.value.startswith(q.upper())).all()
+
     for synonym in synonyms:
         list.append(synonym.value)
     json_synonyms['synonyms']=list
