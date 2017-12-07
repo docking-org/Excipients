@@ -22,7 +22,12 @@ from .models import (
     MolecularExcipientDataOnly,
     NonExcipientDataOnly,
     KINDS_OF_EXCIPIENTS,
-    ExcipientDosage)
+    ExcipientDosage,
+    ExcipientFunction,
+    RegulatoryStatus,
+    Brand,
+    Substance,
+    )
 from .helpers import image_url_for
 
 KINDS_OF_EXCIPIENTS_FORM_CHOICES = [(key, key.title()) for key in KINDS_OF_EXCIPIENTS.keys()]
@@ -73,7 +78,7 @@ class BaseExcipientViewMixin(object):
 
 
 class AllExcipientView(BaseExcipientViewMixin, AuthenticatedModelView):
-    column_list = ('excipient_id', 'kind', 'name', 'deprecated', 'added')
+    column_list = ('excipient_id', 'kind', 'name', 'deprecated', 'added', 'functions')
     form_columns = ('name', 'token', 'kind', 'added', 'deprecated', 'synonym_entries')
     form_exclude_columns = ()  # Don't show report mappings
 
@@ -105,11 +110,12 @@ class AllExcipientView(BaseExcipientViewMixin, AuthenticatedModelView):
         }),
         ExcipientSynonym,
         ExcipientDosage,
+        ExcipientFunction,
     )
 
 
 class SpecificExcipientView(BaseExcipientViewMixin, AuthenticatedModelView):
-    column_list = ('excipient_id', 'name', 'added', 'deprecated')
+    column_list = ('excipient_id', 'name', 'added', 'deprecated', 'functions')
     form_columns = ('name', 'token', 'added', 'deprecated', 'synonym_entries')
     column_searchable_list = ('name', 'deprecated')
     form_exclude_columns = ()        # Don't show report mappings
@@ -117,6 +123,7 @@ class SpecificExcipientView(BaseExcipientViewMixin, AuthenticatedModelView):
     _inline_models = [
         ExcipientSynonym,
         ExcipientDosage,
+        ExcipientFunction,
     ]
 
     @property
@@ -139,7 +146,7 @@ class MolecularExcipientView(SpecificExcipientView):
     column_list = SpecificExcipientView.column_list + ('structure', 'zinc_sub_ids')
     form_columns = SpecificExcipientView.form_columns + ('smiles', 'structure', 'zinc_sub_ids', 'zinc_cache')
     form_overrides = {
-        'zinc_cahce': fields.TextAreaField,
+        'zinc_cache': fields.TextAreaField,
     }  # Structure should be input as SMILES
     column_formatters = {
         'structure': molecule_thumbnail,

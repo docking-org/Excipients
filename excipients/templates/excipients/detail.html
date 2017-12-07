@@ -17,20 +17,48 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             {{  excipient.name }}
                         </a>
                     </h1>
-                    <h3>
-                        {{ excipient.kind.replace('excipient', '').replace('-', '') | title }} Excipient
-                    </h3>
+                    <div class='panel-body'>
+                            <h3>
+                                {{ excipient.kind.replace('excipient', '').replace('-', '') | title }} Excipient
+                            </h3>
+
+                    </div>
                 </div>
                 {% if excipient.smiles %}
                 <div>
                     {{ render_excipient_smiles_field(excipient) }}
                 </div>
+                {% else %}
+                    <div class="clearfix">
+                        <a href="#comments" class="btn btn-default pull-right">Suggest One</a>
+                        No specific molecular structure known for this excipient.
+                    </div>
+                {% endif %}
+
                 <div>
-                    <dl class="dl-horizontal">
+
+                    <dl class="dl-horizontal dl-delimited">
                         {% for synonym in excipient.synonym_entries %}
-                        <dt>{{ synonym.kind }}</dt>
-                        <dd>{{ synonym.value }}</dd>
+                            {% if synonym.kind=='CAS' or synonym.kind=='UNII'%}
+                                <dt>{{ synonym.kind }}</dt>
+                                <dd>{{ synonym.value }}</dd>
+                             {% endif %}
                         {% endfor %}
+                        <dt class="">SYNONYMS</dt>
+                            <dd>
+                                <div class="synonyms-pre-scrollable">
+                                <ul class="list-inline list-inline-delimited">
+                                  {% for synonym in excipient.synonym_entries %}
+                                   {% if synonym.kind=='COMPOUND' %}
+                                        <li>
+                                            {{synonym._lower_name | title}}
+                                        </li>
+                                   {% endif %}
+                                  {% endfor %}
+                                </ul>
+                                </div>
+                            </dd>
+
                         <dt>ZINC ID(s)</dt>
                         <dd>
                             <ul class="list-inline">
@@ -64,12 +92,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                         </dd>
                     </dl>
                 </div>
-                {% else %}
-                    <div class="clearfix">
-                        <a href="#comments" class="btn btn-default pull-right">Suggest One</a>
-                        No specific molecular structure known for this excipient.
-                    </div>
-                {% endif %}
+
 
                 <div class="panel panel-default">
                     <div class="panel-heading">
@@ -113,54 +136,54 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     {% endif %}
                 </div>
 
-                <div class="panel panel-default">
+                <div class="panel panel-default panel-scrollable">
                     <div class="panel-heading">
                         <h3 class="panel-title">Clinical Trials</h3>
                     </div>
-                    <div class="panel-body">
+                    <div class="trials-list">
+                        <div class="panel-body">
+                            {% if excipient.trials %}
+                                This compound has been an intervention in the following clincial trials (per clinicaltrials.gov).
+                            {% else %}
+                                This compound has not been in (or located in) any clinical trials (per clinicaltrials.gov).
+                            {% endif %}
+                        </div>
                         {% if excipient.trials %}
-                            This compound has been an intervention in the following clincial trials (per clinicaltrials.gov).
-                        {% else %}
-                            This compound has not been in (or located in) any clinical trials (per clinicaltrials.gov).
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th class="col-md-1">Code</th>
+                                    <th class="col-md-1">Date</th>
+                                    <th class="col-md-8">Title</th>
+                                    <th class="col-md-1">Phase</th>
+                                    <th class="col-md-1">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for trial in excipient.trials %}
+                                    <tr>
+                                        <td title="Name">
+                                            <a href="http://zinc15.docking.org/trials/{{ trial.code | urlencode }}" target="_blank">
+                                                {{ trial.code }}
+                                            </a>
+                                        </td>
+                                        <td>{{ trial.start_date or '' }}</td>
+                                        <td>
+                                            {{ trial.description }}
+                                        </td>
+                                        <td>
+                                            {{ trial.phase_name }}
+                                        </td>
+                                        <td>
+                                            {{ trial.status_name | title }}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
                         {% endif %}
                     </div>
-                    {% if excipient.trials %}
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th class="col-md-1">Code</th>
-                                <th class="col-md-1">Date</th>
-                                <th class="col-md-8">Title</th>
-                                <th class="col-md-1">Phase</th>
-                                <th class="col-md-1">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for trial in excipient.trials %}
-                                <tr>
-                                    <td title="Name">
-                                        <a href="http://zinc15.docking.org/trials/{{ trial.code | urlencode }}" target="_blank">
-                                            {{ trial.code }}
-                                        </a>
-                                    </td>
-                                    <td>{{ trial.start_date or '' }}</td>
-                                    <td>
-                                        {{ trial.description }}
-                                    </td>
-                                    <td>
-                                        {{ trial.phase_name }}
-                                    </td>
-                                    <td>
-                                        {{ trial.status_name | title }}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                    {% endif %}
                 </div>
-
-
                 <div class="panel panel-default">
                     {% set zinc_purchasable_similarity = {'ecfp4_fp-tanimoto': excipient.smiles} | urlencode %}
                     {% set zinc_purchasable_url = 'http://zinc15.docking.org/substances/subsets/for-sale/?%s' | format(zinc_purchasable_similarity) %}
@@ -194,24 +217,121 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     </div>
                 </div>
 
+                {% if excipient.functions %}
                 <div class="panel panel-default unloaded" id="products-wrapper">
                     <div class="panel-heading">
-                        <h3 class="panel-title">Products Using {{ excipient.name | title }}</h3>
+                        <h3 class="panel-title">Functions of {{ excipient.name | title }}</h3>
                     </div>
+
+
                     <table class="table panel-data">
-                        <thead>
-                            <tr>
-                                <th class="col-md-6">Brand (Manufacturer)</th>
-                                <th class="col-md-6">Generic Name (Route)</th>
-                            </tr>
-                        </thead>
+
                         <tbody>
+                             {% for function in excipient.functions %}
+                                    <tr>
+                                        <td title="Function" class="col-md-6">
+                                            <a href="{{ url_for('.search_excipients', function=function.function_type) }}">
+
+                                            {{ function.function_type | title }} - {{ function.function_comment}}
+                                            </a>
+
+                                        </td>
+                                    </tr>
+                             {% endfor %}
                         </tbody>
                     </table>
+{#                    <div class="panel-footer">#}
+{#                        <small>Data provided by <a href="https://open.fda.gov" title="OpenFDA">OpenFDA</a></small>#}
+{#                    </div>#}
+                </div>
+                {% endif %}
+
+                {% if excipient.status %}
+
+                <div class="panel panel-default unloaded" id="products-wrapper">
+                    <div class="panel-heading">
+                        <h3 class="panel-title">Regulatory Status of {{ excipient.name | title }} </h3>
+                    </div>
+                    <table class="table panel-data">
+
+                        <tbody>
+                             {% for status in excipient.status %}
+                                    <tr>
+                                        <td title="Status" class="col-md-6">
+                                            <a href="{{ url_for('.search_excipients', status=status.status_type) }}">
+                                                   {{ status.status_type | title }} - {{ status.status_comment}}
+                                            </a>
+                                        </td>
+                                    </tr>
+                             {% endfor %}
+                        </tbody>
+                    </table>
+{#                    <div class="panel-footer">#}
+{#                        <small>Data provided by <a href="https://open.fda.gov" title="OpenFDA">OpenFDA</a></small>#}
+{#                    </div>#}
+
+                </div>
+                {% endif %}
+
+                {% if substance_dict %}
+
+                <div class="panel panel-default panel-scrollable">
+                    <div class="panel-heading">
+                        <table class="table-condensed">
+                            <tr>
+                                <td>
+                                    <h3 class="panel-title">Products Using {{ excipient.name | title }}</h3>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('.excipient_detail', token=excipient.token, download='tsv') }}" title="Download Substances">
+               		                    <i class="glyphicon glyphicon-download-alt"><span class="sr-only">Download</span></i>
+           		                    </a>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="substance-list">
+                        <table class="table panel-data">
+                            <thead>
+                                <tr>
+                                    <th class="col-md-6">APIs </th>
+                                    <th class="col-md-6">Products incorporating these APIs </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                    {% for key, value in substance_dict.iteritems() %}
+                                        <tr>
+                                            <td title="API" class="col-md-6">
+{#                                                {{ loop.index }}.#}
+
+                                                {% set comma = joiner(" , ") %}
+                                                         {% for elem in value %}
+                                                             {% set token=elem.lower().replace(' ', '_') %}
+    {#                                                         {{ comma() }}<a href="http://zinc15.docking.org/substances/search/?q={{elem}}">{{ elem }}</a>#}
+                                                             {{ comma() }}<a href="{{ url_for('.substance_detail', token=token) }}">{{ elem | title}}</a>
+
+                                                         {% endfor %}
+                                            </td>
+                                            {% if brand_dict[key] %}
+                                                 <td title="Product">
+                                                    {% set comma = joiner(" , ") %}
+                                                    {% for brand in brand_dict[key]   %}
+{#                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand.brand_token, id=brand.brand_id) }}">{{ brand.brand_name | title}}</a>#}
+                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', id=brand.brand_id) }}">{{ brand.brand_name | title}}</a>
+
+                                                    {% endfor %}
+                                                </td>
+                                            {% endif %}
+                                        </tr>
+                                 {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                     <div class="panel-footer">
-                        <small>Data provided by <a href="https://api.fda.gov" title="OpenFDA">OpenFDA</a></small>
+                        <small>Data provided by <a href="https://open.fda.gov" title="OpenFDA">OpenFDA</a></small>
                     </div>
                 </div>
+                {% endif %}
             </div>
             <div class="col-md-5">
                 <div class="pull-right no-thumbnail-caption">
@@ -219,32 +339,34 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     {{ render_excipient_tile(excipient, include_structure=True, include_name=False, include_reason=False) }}
                     {% endif %}
                     {% if excipient.dosages %}
-                    <div class="panel panel-default">
+                    <div class="panel panel-default panel-scrollable">
                         <div class="panel-heading">
                             <h3 class="panel-title">Dosages</h3>
                         </div>
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Route</th>
-                                    <th>Formulation</th>
-                                    <th>Potency</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for dosage in excipient.dosages %}
+                        <div class="dosages-list">
+                            <table class="table">
+                                <thead>
                                     <tr>
-                                        <td title="Route" class="col-md-1">{{ dosage.route | title }}</td>
-                                        <td title="Formulation">{{ dosage.form | title }}</td>
-                                        <td title="Potency" class="col-md-1">
-                                            {% if dosage.potency_amount and dosage.potency_units %}
-                                            {{ dosage.pretty_potency_amount }}{{ dosage.potency_units }}
-                                            {% endif %}
-                                        </td>
+                                        <th>Route</th>
+                                        <th>Formulation</th>
+                                        <th>Per Unit Dose</th>
                                     </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    {% for dosage in excipient.dosages %}
+                                        <tr>
+                                            <td title="Route" class="col-md-1">{{ dosage.route | title }}</td>
+                                            <td title="Formulation">{{ dosage.form | title }}</td>
+                                            <td title="Per Unit Dose">
+                                                {% if dosage.potency_amount and dosage.potency_units %}
+                                                {{ dosage.pretty_potency_amount }}{{ dosage.potency_units }}
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                     {% endif %}
                     <div class="panel panel-default">
@@ -254,27 +376,69 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     </div>
                     <ul class="list-group">
                         <li class="list-group-item">
-                            <a href="https://wikipedia.org/w/index.php?search={{ excipient.name | urlencode }}"
+                            <a href="https://wikipedia.org/w/index.php?search={{ excipient._lower_name}}"
                                target="_blank">
                                 Wikipedia
                             </a>
                         </li>
                         <li class="list-group-item">
-                            <a href="https://google.com/search?q={{ excipient.name | urlencode }}"
+                            <a href="https://google.com/search?q={{ excipient._lower_name}}"
                                target="_blank">
                                 Google
                             </a>
                         </li>
                         <li class="list-group-item">
-                            <a href="http://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=all&query={{ "INACTIVE_INGREDIENT:(%s)" | format(excipient.name) | urlencode }}"
+                            <a href="http://dailymed.nlm.nih.gov/dailymed/search.cfm?adv=1&labeltype=all&query={{ "INACTIVE_INGREDIENT:(%s)" | format(excipient._lower_name)}}"
                                target="_blank">
                                 DailyMed
                             </a>
                         </li>
                         <li class="list-group-item">
-                            <a href="https://api.fda.gov/drug/label.json?limit=100&search={{ 'effective_time:[19600101 TO 20160106] AND inactive_ingredient:"%s"' | format(excipient.name) | urlencode }}"
+                            <a href=" https://www.ncbi.nlm.nih.gov/pubmed/?term={{ excipient._lower_name }}"
+                               target="_blank">
+                                PubMed
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="https://api.fda.gov/drug/label.json?limit=100&search={{ 'effective_time:[19600101 TO 20160106] AND inactive_ingredient:"%s"' | format(excipient._lower_name)}}"
                                target="_blank">
                                 Raw OpenFDA
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="https://echa.europa.eu/information-on-chemicals"
+                               target="_blank">
+                                ECHA
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="https://toxnet.nlm.nih.gov/cgi-bin/sis/search2/r?@database=toxline&database=dart&database=hsdb&database=ccris&database=genetox&database=iris&database=iter&database=lactmed&queryxxx={{ excipient._lower_name }}&chemsyn=1&and=1"
+                               target="_blank">
+                                ToxNet
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="http://apps.who.int/food-additives-contaminants-jecfa-database/search.aspx"
+                               target="_blank">
+                                JECFA
+                            </a>
+                        </li>
+{#                        <li class="list-group-item">#}
+{#                            <a href="{{ url_for('.redirect_to_jecfa', term=excipient._lower_name)}}"#}
+{#                               target="_blank">#}
+{#                                JECFA#}
+{#                            </a>#}
+{#                        </li>#}
+                        <li class="list-group-item">
+                            <a href="http://www.fao.org/search/en/?q={{ excipient._lower_name }}"
+                               target="_blank">
+                                FAO
+                            </a>
+                        </li>
+                        <li class="list-group-item">
+                            <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfcfr/CFRSearch.cfm"
+                               target="_blank">
+                                21 CFR
                             </a>
                         </li>
                     </ul>
@@ -292,7 +456,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                         <div id="usage-chart"></div>
                     </div>
                     <div class="panel-footer">
-                        <small>Data provided by <a href="https://api.fda.gov" title="OpenFDA">OpenFDA</a></small>
+                        <small>Data provided by <a href="https://open.fda.gov" title="OpenFDA">OpenFDA</a></small>
                     </div>
                 </div>
             </div>
@@ -310,7 +474,8 @@ CERSI Excipients Browser - {{ excipient.name | e }}
 {% block js %}
 <script src="{{ url_for('static', filename='libs/d3/d3.min.js') }}" charset="utf-8"></script>
 <script src="{{ url_for('static', filename='libs/c3/c3.min.js') }}"></script>
-{{ render_disqus_config(excipient.token, title=excipient.name, url=request.url) }}
+{% set shortname='excipients' %}
+{{ render_disqus_config(excipient.token, shortname=shortname, title=excipient.name, url=request.url) }}
 <script type="application/javascript">
     $(document).ready(function(){
         var excipient = {
@@ -319,7 +484,7 @@ CERSI Excipients Browser - {{ excipient.name | e }}
         };
         $('#trigger-zinc-analogs-load').click(function(){ loadPurchasableAnalogs(excipient); });
         loadUsageChart(excipient, "#usage-chart");
-        loadProductInfo(excipient, "#products-wrapper .panel-data > tbody")
+        //loadProductInfo(excipient, "#products-wrapper .panel-data > tbody")
     });
 </script>
 {% endblock %}

@@ -27,6 +27,25 @@
 </div>
 {%- endmacro -%}
 
+{%- macro render_substance_tile(substance, include_name=True) -%}
+<div class="substance molecule thumbnail">
+    <a href="{{ url_for('.substance_detail', token=substance.name) }}">
+            {% if substance.smiles %}
+            <img src="{{ url_for('.draw', smiles=substance.smiles, variant='large') }}"
+                 alt="{{ substance.name }}">
+            {% else %}
+            <img src="{{ url_for('static', filename='blank.png') }}">
+            {% endif %}
+
+        {% if include_name %}
+        <span class="caption name" title="{{ substance.name }}">
+            {{ caller and caller(substance) or substance.name }}
+        </span>
+        {% endif %}
+    </a>
+</div>
+{%- endmacro -%}
+
 {%- macro render_excipient_smiles_field(excipient) -%}
 <div class="panel panel-default">
     <div class="panel-body">
@@ -37,7 +56,7 @@
             <input type="text" class="form-control" id="excipient-smiles-field" readonly value="{{ excipient.smiles }}">
             <span class="input-group-btn">
                 <button class="btn btn-default" type="button"><span class=" glyphicon glyphicon-pencil"></span> <span class="sr-only">Copy</span></button>
-              </span>
+            </span>
         </div>
     </div>
     <table class="table table-condensed table-responsive">
@@ -61,6 +80,46 @@
                 <td title="Polar Surface Area">{{ excipient.structure.tpsa | round(0) }}</td>
                 <td title="Rotatable Bonds">{{ excipient.structure.num_rotatable_bonds }}</td>
                 <td title="Fraction CSP3">{{ excipient.structure.fractioncsp3 | round(2) }}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+{%- endmacro -%}
+
+{%- macro render_substance_smiles_field(substance) -%}
+<div class="panel panel-default">
+    <div class="panel-body">
+        <div class="input-group input-sm">
+            <label for="substance-smiles-field"
+                   class="input-group-addon"
+                   title="Click to copy to clipboard">SMILES</label>
+            <input type="text" class="form-control" id="substance-smiles-field" readonly value="{{ substance.smiles }}">
+            <span class="input-group-btn">
+                <button class="btn btn-default" type="button"><span class=" glyphicon glyphicon-pencil"></span> <span class="sr-only">Copy</span></button>
+            </span>
+        </div>
+    </div>
+    <table class="table table-condensed table-responsive">
+        <thead>
+            <tr>
+                <th><abbr title="Molecular Weight">Mwt.</abbr></th>
+                <th><abbr title="Partition Coefficient">LogP</abbr></th>
+                <th><abbr title="Hydrogen Bond Donors">HBD</abbr></th>
+                <th><abbr title="Hydrogen Bond Accpetors">HBA</abbr></th>
+                <th><abbr title="Polar Surface Area">PSA</abbr></th>
+                <th><abbr title="Rotatable Bonds">RB</abbr></th>
+                <th><abbr title="Fraction CSP3">CSP3</abbr></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td title="Molecular Weight">{{ substance.structure.mwt | round(0) }}</td>
+                <td title="Partition Coefficient">{{ substance.structure.logp | round(1) }}</td>
+                <td title="Hydrogen Bond Donors">{{ substance.structure.hbd }}</td>
+                <td title="Hydrogen Bond Accpetors">{{ substance.structure.hba }}</td>
+                <td title="Polar Surface Area">{{ substance.structure.tpsa | round(0) }}</td>
+                <td title="Rotatable Bonds">{{ substance.structure.num_rotatable_bonds }}</td>
+                <td title="Fraction CSP3">{{ substance.structure.fractioncsp3 | round(2) }}</td>
             </tr>
         </tbody>
     </table>
@@ -98,7 +157,7 @@
                 </a>
             </td>
             <td title="More Info">
-                <a href="https://wikipedia.org/w/index.php?search={{ excipient.name | urlencode }}">
+                <a href="https://wikipedia.org/w/index.php?search={{ excipient._lower_name }}">
                     Wikipedia
                 </a>
             </td>
@@ -151,6 +210,99 @@
                 </div>
             </td>
         </tr>
+    </tbody>
+</table>
+{%- endmacro -%}
+
+{%- macro render_brand_table(brands) -%}
+{%- if brands.page and brands.per_page -%}
+{%- set _number_start = (brands.page - 1)* brands.per_page -%}
+{%- else -%}
+{%- set _number_start = 0 -%}
+{%- endif -%}
+
+<table class="table table-striped table-condensed table-hover">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>
+                <a href="{{ url_for(request.endpoint, sort_on='name', **request.view_args) }}">Product Name</a>
+            </th>
+            <th>
+                <a href="{{ url_for(request.endpoint, sort_on='manufacturer', **request.view_args) }}">Manufacturer</a>
+            </th>
+            <th>
+                 <a href="{{ url_for(request.endpoint, sort_on='route', **request.view_args) }}">Route</a>
+            </th>
+         </tr>
+    </thead>
+    <tbody>
+{#        {% set sort_on = request.args.sort_on|default('name') %}#}
+        {% for brand in brands.items %}
+        <tr>
+            <td title="#">{{ _number_start + loop.index }}</td>
+            <td title="Product_name">
+                <a href="{{ url_for('.brand_detail', id=brand.brand_id) }}">
+                    {{ brand.name | title}}
+                </a>
+            </td>
+            <td title="Manufacturer">
+                {{ brand.manufacturer | title}}
+            </td>
+            <td title="Route">
+                {{ brand.route | title}}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{%- endmacro -%}
+
+{%- macro render_substance_table(substances) -%}
+{%- if substances.page and substances.per_page -%}
+{%- set _number_start = (substances.page - 1)* substances.per_page -%}
+{%- else -%}
+{%- set _number_start = 0 -%}
+{%- endif -%}
+<table class="table table-striped table-condensed table-hover">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>
+                <a href="{{ url_for(request.endpoint, sort_on='name', **request.view_args) }}">API Name</a>
+            </th>
+            <th class="col-md-3">Structure</th>
+            <th class="col-md-3">ZINC IDs</th>
+         </tr>
+    </thead>
+    <tbody>
+        {% for substance in substances.items %}
+         {% if substance %}
+        <tr>
+            <td title="#">{{ _number_start + loop.index }}</td>
+            <td title="Substance_name">
+                <a href="{{ url_for('.substance_detail', token=substance.token) }}">
+                    {{ substance.name }}
+                </a>
+            </td>
+
+            <td title="Structure">
+                {% if substance.smiles %}
+                            <img src="{{ url_for('.draw', smiles=substance.smiles, variant='normal') }}"
+                            alt="{{ substance.name }}">
+                {% endif %}
+
+            </td>
+
+            <td title="Zincids">
+              {% if substance.zincids %}
+               <a href="http://zinc15.docking.org/substances/ZINC{{ substance.zincids}}" target="_blank"
+                >ZINC{{ substance.zincids }}</a>
+              {% endif %}
+            </td>
+        </tr>
+         {% endif %}
+        {% endfor %}
     </tbody>
 </table>
 {%- endmacro -%}

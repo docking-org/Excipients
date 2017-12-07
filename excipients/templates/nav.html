@@ -27,6 +27,10 @@
           <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a></li>
       <li class="{{ request.endpoint.startswith('deprecated_excipients_list') and 'active' or '' }}">
           <a href="{{ url_for('.unused_excipients_list') }}">Rarely Used</a></li>
+      <li class="{{ request.endpoint.startswith('brands_list') and 'active' or '' }}">
+          <a class="navbar-brand" href="{{ url_for('.brands_list') }}">Products</a></li>
+      <li class="{{ request.endpoint.startswith('substances_list') and 'active' or '' }}">
+          <a class="navbar-brand" href="{{ url_for('.substances_list') }}">APIs</a></li>
     </ul>
   </div><!-- /.navbar-collapse -->
   </div><!-- /.container -->

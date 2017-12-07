@@ -5,9 +5,7 @@
 
         <header class="row">
             <div class="pull-right logos">
-                <a href="http://www.fda.gov/" title="US Food and Drug Administrationon" target="_blank">
-                    <img class="logo" src="{{  url_for('static', filename='fda-logo.png') }}">
-                </a>
+
                 <a href="https://www.ucsf.edu/" title="University of California, San Francisco" target="_blank">
                     <img class="logo" src="{{  url_for('static', filename='ucsf-logo.png') }}">
                 </a>
@@ -34,6 +32,11 @@
                 substances found in food and drugs. This includes: colors, flavors,
                 stabilizers, bulking and delivery agents, fillers, packaging, and
                 other purposes.
+                The excipients browser and the database behind it are free for
+                everyone to use, but you may not copy or redistribute major portions
+                of the database or its user interface without the express written
+                permission of John Irwin, chemistry4biology at gmail.com.
+
             </div>
         </div>
 
@@ -73,17 +76,23 @@
 
                         <p>Explore excipients that are rarely used.</p>
                     </div>
-
                 </div>
             </div>
             <div class="col-md-6">
                 <h2 class="hidden-lg hidden-md">Search</h2>
-                <form action="{{ url_for('.search_excipients') }}" method="GET" class="form-horizontal">
+                <form action="{{ url_for('.search_excipients') }}"
+                      method="GET"
+                      class="form-horizontal">
                     <div class="form-group form-group-lg input-group">
                         <label for="query" class="sr-only">SMILES</label>
-                        <input class="form-control"
+                        <input class="form-control typeahead"
+                               data-provide="typeahead"
+                               type="text"
                                id="query"
-                               placeholder="Excipient Name, SMILES or SMARTS"
+                               value="{{ request.values.get('q') or '' }}"
+                               autocomplete="off"
+{#                               data-source='["One", "Two", "Three"]'#}
+                               placeholder="Excipient Name, SMILES, SMARTS, CAS or UNII"
                                name="q">
                         <div class="input-group-btn">
                             <button type="submit" class="btn btn-lg btn-primary" name="approach" value="any">Search</button>
@@ -174,6 +183,15 @@
             'initialStructure': "{{ request.args.get('smiles', '') }}",
             'convertStructureUrl': convertUrl,
             'keypressDelay': 450
+        });
+
+        smilesField.typeahead({
+            source: function (query, process) {
+                return $.getJSON('/proxy/excipients/autocomplete.json?q=' + query, function (data) {
+                    return process(data.synonyms);
+                });
+            },
+
         });
 
         substructButton.click(function(){

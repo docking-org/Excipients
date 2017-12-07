@@ -1,10 +1,11 @@
 {% extends "layout.html" %}
 {% from "macros.html" import render_navigation with context %}
+{% from "macros.html" import autocomplete_excipients with context %}
 {% from "excipients/macros.html" import render_excipient_tile %}
 {% block content_class %}container-fluid{% endblock %}
 {% block content %}
 <div class="body-content">
-    {{ render_navigation(excipients, title=title) }}
+    {{ render_navigation(excipients, functions, statuses, title=title) }}
     <div class="row">
         <div class="col-sm-12">
         {% for excipient_row in excipients.items | batch(None) %}
@@ -22,4 +23,7 @@
     </div>
     {{ render_navigation(excipients) }}
 </div>
+{% endblock %}
+{% block js %}
+    {{ autocomplete_excipients() }}
 {% endblock %}

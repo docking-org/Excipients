@@ -3,6 +3,7 @@ from collections import defaultdict, OrderedDict
 
 import csv
 import itertools
+from itertools import islice
 import operator
 from decimal import Decimal
 from flask import current_app
@@ -10,8 +11,18 @@ import os
 import logging
 import requests
 import time
+import json
 
-from .core import db
+
+
+from .core import (
+    db,
+)
+
+from sqlalchemy.sql import (
+    and_
+)
+
 from .models import (
     KINDS_OF_EXCIPIENTS,
     Excipient,
@@ -20,10 +31,19 @@ from .models import (
     ExcipientSynonym,
     ExcipientDosage,
     load_substance_data_from_zinc,
+    load_zincids_for_substances,
+    populate_brand_and_substance_table,
+    # populate_brand_details_table,
+    load_data_from_fda,
+    Brand,
+    ExcipientFunction,
+    RegulatoryStatus,
+    Substance,
+
 )
 
-
 def init_db():
+    logging.warn("Populating the database")
     db.create_all()
 
 
@@ -149,6 +169,7 @@ def pull_zinc_data(zinc_api_base=None,
         zinc_excipients = zinc_excipients.filter(MolecularExcipient.zinc_sub_ids.overlap(sub_ids))
 
     excipient_chunks = _grouper(zinc_excipients, chunk_size)
+
     expected_sub_ids = set()
     received_sub_ids = set()
     sub_id_to_excipients = defaultdict(list)
@@ -165,8 +186,8 @@ def pull_zinc_data(zinc_api_base=None,
 
         logger.debug("Retrieving ZINC data for chunk #{:d} ({:d} excipients)".format(chunk_number, len(chunk)))
         zinc_data, zinc_download = load_substance_data_from_zinc(query_sub_ids,
-                                                                 zinc_api_base=zinc_api_base,
-                                                                 zinc_path=zinc_substance_endpoint)
+                                                                zinc_api_base=zinc_api_base,
+                                                                zinc_path=zinc_substance_endpoint)
         if zinc_data is None:
             logger.warn("Failed to parse response for chunk {:d}. Skipping".format(chunk_number))
             logger.debug(zinc_download.text)
@@ -200,6 +221,351 @@ def pull_zinc_data(zinc_api_base=None,
             '\n'.join(['\t{}: {!r}'.format(e.name, e.zinc_sub_ids) for e in failed_excipients])
         ))
     db.session.commit()
+
+def pull_substance_zincids(zinc_api_base=None, wipe=False, verbose=False, logger=logging):
+
+    zinc_api_base = zinc_api_base or current_app.config.get('ZINC_SIMILARITY_API_BASE', 'http://zinc15.docking.org')
+    zinc_substance_endpoint = 'substances/subsets/all.json'
+
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    if wipe:
+        logger.warn("Wiping zincid and smiles from substance table in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(Substance).update({"zincids" : None, "structure" : None})
+        db.session.flush()
+
+    substances = db.session.query(Substance).order_by(Substance.substance_id)
+    updated = 0
+    failed = 0
+    unchanged = 0
+    for substance in substances:
+        name = str((substance.name)).lower()
+        logger.debug("Retrieving ZINC data {:} substances".format(name))
+        query_name = str(substance.name).lower()
+        zinc_data, zinc_download = load_zincids_for_substances(query_name,
+                                                                zinc_api_base=zinc_api_base,
+                                                                zinc_path=zinc_substance_endpoint)
+
+        if zinc_data is None:
+            logger.warn("Failed to parse response for substance {}. Skipping".format(query_name))
+            failed += 1
+            logger.debug(zinc_download.text)
+            continue
+
+        name_found = False
+        for substance in zinc_data:
+            sub_id = int(substance.pop('sub_id'))
+            smiles = str(substance.pop('smiles'))
+            received_names = substance.pop('names')
+
+            for received_name in received_names:
+                if received_name.lower() == name:
+                    name_found = True
+
+            if name_found:
+                db.session.query(Substance).filter(Substance.name==name.upper()).update({"zincids": sub_id, "structure": smiles})
+                updated += 1
+                logger.debug("Updated {} with data from {!r}".format(name, sub_id))
+
+            else:
+                unchanged += 1
+                logger.debug("wrong name matching, not updating the substance: {}".format(name))
+
+
+    logger.info("Updated {} substances with ZINC_ID and SMILES ({} failed, {} unchanged)".format(updated, failed, unchanged))
+
+    db.session.commit()
+
+
+
+def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, logger=logging):
+    """ pulls brand data, generic_name, route and manufacturer data from fda website
+        for all excipients name from excipients database.
+        It then inserts the data in Brand table of Excipient database"""
+    fda_api_base = fda_api_base
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+            request_logger = logging.getLogger("requests.packages.urllib3")
+            request_logger.setLevel(logging.DEBUG)
+
+    if wipe:
+        logger.warn("Wiping all brand data in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(Brand).delete()
+        db.session.query(Substance).delete()
+        db.session.flush()
+    searchby='inactive_ingredient'
+    fda_drug_endpoint = 'drug/label.json'
+    # excipients = db.session.query(Excipient.excipient_id, Excipient.name).filter(Excipient.excipient_id > 200).order_by(Excipient.excipient_id)
+    excipients = db.session.query(Excipient.excipient_id, Excipient.name).order_by(Excipient.excipient_id)
+
+    total_brand, total_substance, total_brand_excipient, total_substance_brand  = 0, 0, 0, 0
+    count_brand, count_substance, count_substance_brand, count_brand_excipient = 0, 0, 0, 0
+
+    for excipient in excipients:
+        query_name = (excipient.name).replace('&','')
+        excipient_id= excipient.excipient_id
+
+        logger.debug("Retrieving FDA brand data for excipient : {:s}".format(query_name))
+
+        repeat, remainder = 0, 0
+        skip = 0
+        fda_json_data, fda_brand_download = load_data_from_fda(searchby, query_name, skip=0, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+        if fda_json_data is None:
+            logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
+            logger.debug(fda_brand_download.text)
+            continue
+        else:
+            meta = fda_json_data['meta']
+            if meta['results']:
+                total = meta['results']['total']
+                limit = meta['results']['limit']
+
+                # if total > 500 :
+                #     total = 500
+                if total > limit:
+                    repeat = total / limit - 1
+                    remainder = total % limit
+
+            count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging)
+            total_brand += count_brand
+            total_substance += count_substance
+            total_brand_excipient += count_brand_excipient
+            total_substance_brand += count_substance_brand
+
+        for i in xrange(repeat):
+            skip += 100
+            fda_json_data, fda_brand_download = load_data_from_fda(searchby, query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+            if fda_json_data is None:
+                logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
+                logger.debug(fda_brand_download.text)
+                continue
+            else:
+                count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging)
+                total_brand += count_brand
+                total_substance += count_substance
+                total_brand_excipient += count_brand_excipient
+                total_substance_brand += count_substance_brand
+
+        if remainder:
+            skip += 100
+            fda_json_data, fda_brand_download = load_data_from_fda(searchby, query_name, skip=skip, fda_api_base=fda_api_base, fda_path=fda_drug_endpoint)
+            if fda_json_data is None:
+                logger.warn("Failed to parse response for excipient: {:s}. Skipping".format(excipient.name))
+                logger.debug(fda_brand_download.text)
+                continue
+            else:
+                count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, excipient_id, logger=logging)
+                total_brand += count_brand
+                total_substance += count_substance
+                total_brand_excipient += count_brand_excipient
+                total_substance_brand += count_substance_brand
+
+
+    db.session.commit()
+    logger.debug("Finished to populate brand table. {} Entries had been inserted".format(total_brand))
+    logger.debug("Finished to populate substance table. {} Entries had been inserted".format(total_substance))
+    logger.debug("Finished to populate brand_excipient relationship table. {} Entries had been inserted".format(total_brand_excipient))
+    logger.debug("Finished to populate substance_brand relationship table. {} Entries had been inserted".format(total_substance_brand))
+
+
+def parse_fda_label_data(source, wipe=False, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+    if wipe:
+        logger.warn("Wiping all brand and substance table data in 3 secondes.... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(Brand).delete()
+        db.session.query(Substance).delete()
+        db.session.flush()
+
+    # with open(source) as json_file:
+    fda_json_data=json.load(source)
+
+    total_brand, total_substance, total_brand_excipient, total_substance_brand  = 0, 0, 0, 0
+    count_brand, count_substance, count_substance_brand, count_brand_excipient = 0, 0, 0, 0
+
+    count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, logger=logging)
+
+    total_brand += count_brand
+    total_substance += count_substance
+    total_brand_excipient += count_brand_excipient
+    total_substance_brand += count_substance_brand
+
+    db.session.commit()
+
+    logger.debug("Finished to populate brand table. {} Entries had been inserted".format(total_brand))
+    logger.debug("Finished to populate substance table. {} Entries had been inserted".format(total_substance))
+    logger.debug("Finished to populate brand_excipient relationship table. {} Entries had been inserted".format(
+        total_brand_excipient))
+    logger.debug("Finished to populate substance_brand relationship table. {} Entries had been inserted".format(
+        total_substance_brand))
+
+
+
+
+def parse_function_definition(source, wipe=False, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    if wipe:
+        logger.warn("Wiping all excipient function definitions in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(ExcipientFunction).delete()
+        db.session.flush()
+
+    reader = csv.DictReader(source)
+
+    for row in reader:
+
+        function = ExcipientFunction(function_type=str(row['abbreviation']),
+                                     function_comment=str(row['definition']))
+
+        db.session.add(function)
+        logger.debug("Entered function definition {} type and {} definition".format(function.function_type,
+                                                                         function.function_comment))
+
+    db.session.commit()
+    logger.debug("Finished to populate the excipients function table")
+
+def parse_status_definition(source, wipe=False, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    if wipe:
+        logger.warn("Wiping all status definitions in 3 seconds... Ctrl-C to abort")
+        time.sleep(3)
+        db.session.query(RegulatoryStatus).delete()
+        db.session.flush()
+
+    reader = csv.DictReader(source)
+
+    for row in reader:
+
+        status = RegulatoryStatus(status_type=row['type'],
+                                     status_comment=row['effect'])
+
+        db.session.add(status)
+        logger.debug("Entered status definition {} type and {} comment".format(status.status_type,
+                                                                         status.status_comment))
+
+    db.session.commit()
+    logger.debug("Finished to populate the excipients regulatory status table")
+
+
+def load_color_additives_relationship(source, wipe=False, verbose=False, logger=logging):
+        if verbose:
+            if logger is logging:
+                logging.basicConfig(level=logging.DEBUG)
+            else:
+                logger.setLevel(logging.DEBUG)
+
+        # if wipe:
+        #     logger.warn("Wiping all function and status relations in 3 seconds... Ctrl-C to abort")
+        #     time.sleep(3)
+        #     db.session.query().delete()
+        #     db.session.query().delete()
+        #     db.session.flush()
+
+        function_count = 0
+
+        function = db.session.query(ExcipientFunction).filter(ExcipientFunction.function_type == 'DYE').first()
+        logger.debug('function_id : {}, type: {}'.format(function.function_id, function.function_type))
+        for line in source:
+
+            parts = line.lstrip().split('- ')
+            name = parts[0].split('(')[0].rstrip()
+            name=name.replace('#', 'no. ').replace(' Aluminum', '--Aluminum').upper()
+
+            excipient = db.session.query(Excipient).filter(Excipient.name == name).first()
+
+            if excipient is not None:
+                logger.debug('excipient_id : {}, token: {}, and status: {}'.format(excipient.excipient_id, excipient.token,
+                                                                          excipient.status))
+
+                if function is not None:
+                        function.excipients.append(excipient)
+                        function_count += 1
+                        logger.debug(
+                            "Updated Excipient {} , excipient_id {}, with function_type {}".format(excipient.token,
+                                                                                                   excipient.excipient_id,
+                                                                                                   function.function_type))
+
+        db.session.commit()
+        logger.debug("Finished populating the dye relations. Updated {} excipient_function".format(function_count))
+
+
+def load_function_and_status_relationship(source, wipe=False, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    # if wipe:
+    #     logger.warn("Wiping all function and status relations in 3 seconds... Ctrl-C to abort")
+    #     time.sleep(3)
+    #     db.session.query().delete()
+    #     db.session.query().delete()
+    #     db.session.flush()
+
+
+    function_count = 0
+    status_count = 0
+    for line in source:
+            type_list = []
+            parts = line.lstrip().split('-')
+            name = parts[0].split('(')[0].rstrip()
+            token = name.replace(' ','_').replace('-','_').lower()
+            excipient = db.session.query(Excipient).filter(Excipient.token == token).first()
+
+            if excipient is not None:
+                logger.debug('************* excipient: {}, {}, {}'.format(excipient.excipient_id, excipient.token, excipient.status))
+
+                for part in islice(parts, 1, None):
+                    words = part.split()
+                    for word in words:
+                        if word.isupper():
+                            types = word.replace(',', '').split('/')
+                            for type in types:
+                                type_list.append(type)
+                if type_list is None:
+                    continue
+                for type in type_list:
+                    print (type)
+                    function_type=ExcipientFunction.query.filter_by(function_type=type).first()
+                    if function_type is not None:
+                        function_type.excipients.append(excipient)
+                        function_count+=1
+                        logger.debug("Updated Excipient {} , excipient_id {}, with function_type {}".format(excipient.token, excipient.excipient_id,function_type.function_type))
+
+                    else:
+                        status_type = RegulatoryStatus.query.filter_by(status_type=type).first()
+                        if status_type is not None:
+                            excipient.status_fk=status_type.status_id
+                            status_count += 1
+                            logger.debug("Updated Excipient {} with status_type {}".format(excipient.token, status_type.status_type))
+
+
+    db.session.commit()
+    logger.debug("Finished populating the function and status data with function_relation {} and status_relation {}".format(function_count, status_count))
 
 
 def annotate_excipients(source, wipe=False, verbose=False, logger=logging):
@@ -329,43 +695,174 @@ def _grouper(iterable, n, fillvalue=None):
     return itertools.izip_longest(fillvalue=fillvalue, *args)
 
 
-def write_excipients_to_records(excipients):
+def write_substances_to_records(substances, name=False):
     # smiles, name, route, form, cas, unii, potency_amount, potency_unit
-    for excipient in excipients:
-        name = excipient.name
-        status = 'deprecated' if excipient.deprecated else 'current'
 
-        smiles  = getattr(excipient, 'smiles', '')
-        zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
+    for substance in substances:
+        if name:
+            name = substance.name
 
-        cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
-        unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
-
-        dosages = excipient.dosages
-        if dosages:
-            for dosage in excipient.dosages:
-                yield OrderedDict([
-                    ('smiles', smiles),
-                    ('name', name),
-                    ('cas', cas),
-                    ('unii', unii),
-                    ('zinc', zinc),
-                    ('route', dosage.route),
-                    ('form', dosage.form),
-                    ('potency_amount', dosage.potency_amount),
-                    ('potency_units', dosage.potency_units),
-                    ('status', status),
-                ])
-        else:
             yield OrderedDict([
-                ('smiles', smiles),
-                ('name', name),
-                ('cas', cas),
-                ('unii', unii),
-                ('zinc', zinc),
-                ('route', ''),
-                ('form', ''),
-                ('potency_amount', ''),
-                ('potency_units', ''),
-                ('status', status),
+                ('name', name)
             ])
+
+def format_casnumbers(logger=logging):
+    synonyms = db.session.query(ExcipientSynonym).all()
+    updated = 0
+    for synonym in synonyms:
+        if synonym.kind == 'CAS':
+            value = str(synonym.value)
+            new_value = value[:-3] + '-' + value[-3:-1] + '-' + value[-1]
+            db.session.query(ExcipientSynonym).filter(ExcipientSynonym.synonym_id == synonym.synonym_id).update({"value": new_value})
+            updated += 1
+            # logger.debug("Updated {} with data from {!r}".format(name, sub_id))
+
+    db.session.commit()
+
+def parse_synonym_names(source, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    for line in source:
+        words = line.split('\t')
+        name = words[0]
+        unii = words[2]
+
+        excipientSynonym = ExcipientSynonym.query.filter(and_(ExcipientSynonym.kind == 'UNII', ExcipientSynonym.value == unii)).first()
+        if excipientSynonym:
+            excipient_id = excipientSynonym.excipient_fk
+            new_synonym = ExcipientSynonym(excipient_fk=excipient_id,
+                                           kind='COMPOUND',
+                                           value =name)
+
+            db.session.add(new_synonym)
+            logger.debug("Entered a new synonym with name {} and excipient_fk {} ".format(new_synonym.value, new_synonym.excipient_fk))
+
+    db.session.commit()
+    logger.debug("Finished to add synonym names to ExcipientSynonym table")
+
+
+def write_excipients_to_records(excipients, name=False):
+    # smiles, name, route, form, cas, unii, potency_amount, potency_unit
+    only_name = name
+    for excipient in excipients:
+        if only_name:
+            name = excipient.name
+
+            yield OrderedDict([
+                ('name', name)
+            ])
+        else:
+            if excipient.excipient_id:
+                name = excipient.name
+                status = 'deprecated' if excipient.deprecated else 'current'
+
+                smiles  = getattr(excipient, 'smiles', '')
+                zinc = ' '.join(getattr(excipient, 'zinc_ids', ()))
+
+                cas = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'CAS')
+                unii = ' '.join(s.value for s in excipient.synonym_entries if s.kind == 'UNII')
+
+                dosages = excipient.dosages
+
+
+                if dosages:
+                    for dosage in excipient.dosages:
+                        yield OrderedDict([
+                            ('smiles', smiles),
+                            ('name', name),
+                            ('cas', cas),
+                            ('unii', unii),
+                            ('zinc', zinc),
+                            ('route', dosage.route),
+                            ('form', dosage.form),
+                            ('potency_amount', dosage.potency_amount),
+                            ('potency_units', dosage.potency_units),
+                            ('status', status),
+                        ])
+                else:
+                    yield OrderedDict([
+                        ('smiles', smiles),
+                        ('name', name),
+                        ('cas', cas),
+                        ('unii', unii),
+                        ('zinc', zinc),
+                        ('route', ''),
+                        ('form', ''),
+                        ('potency_amount', ''),
+                        ('potency_units', ''),
+                        ('status', status),
+                    ])
+
+
+def write_brands_to_records(brands):
+    # brand_name, manufacturer, route, excipients, substances
+
+    for brand in brands:
+
+        if brand.brand_id:
+
+            name = brand.name
+            manufacturer  = getattr(brand, 'manufacturer', '')
+            route = getattr(brand, 'route', '')
+            if brand.excipients:
+                excipients = ', '.join(excipient.name for excipient in brand.excipients)
+            else:
+                excipients = ''
+
+            if brand.substances:
+                substances = ', '.join(substance.name for substance in brand.substances)
+            else:
+                substances = ''
+
+            yield OrderedDict([
+                ('brand_name', name),
+                ('manufacturer', manufacturer),
+                ('route', route),
+                ('excipients', excipients),
+                ('substances', substances),
+            ])
+
+def write_substances_to_records(substances):
+    # substance_name, structure, zincids, brand
+
+    for substance in substances:
+
+        if substance.substance_id:
+
+            name = substance.name
+            structure  = getattr(substance, 'structure', '')
+            zincids = getattr(substance, 'zincids', '')
+            if substance.brands:
+                brands = ', '.join(brand.name for brand in substance.brands)
+            else:
+                brands = ''
+
+            yield OrderedDict([
+                ('substance_name', name),
+                ('structure', structure),
+                ('zincids', zincids),
+                ('brands', brands),
+            ])
+
+
+def write_excipient_to_substance_to_records(excipient, substances):
+    # excipient_name, substance, zincid, smiles
+        excipient_name = excipient.name
+
+        if substances:
+            for substance in substances:
+                smiles = substance.structure
+                if substance.zincids is not None:
+                    zincid = 'ZINC'+str(substance.zincids)
+                else: zincid = ''
+                substance = substance.name
+                yield OrderedDict([
+                    ('excipient_name', excipient_name),
+                    ('substances', substance),
+                    ('zincid', zincid),
+                    ('smiles', smiles),
+                 ])

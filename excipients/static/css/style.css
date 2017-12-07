@@ -128,7 +128,7 @@ footer .footer-nav {
 .panel-default { border: none; }
 .panel-default > .panel-heading { margin: 0; }
 
-.panel-scrollable { margin-bottom: 10px; }
+.panel-scrollable { margin-bottom: 100px; }
 .panel-scrollable > :first-child + * {
     max-height: 350px;
     overflow-y: auto;
@@ -230,3 +230,5 @@ footer .small {
 img.icon {
     max-width: 1em;
 }
+
+

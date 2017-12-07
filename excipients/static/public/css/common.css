@@ -1388,6 +1388,12 @@ pre code {
 }
 .pre-scrollable {
   max-height: 340px;
+  /*max-height: 140px;*/
+  overflow-y: scroll;
+}
+.synonyms-pre-scrollable {
+  /*max-height: 340px;*/
+  max-height: 140px;
   overflow-y: scroll;
 }
 .container {

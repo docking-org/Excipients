@@ -2,7 +2,23 @@
 <h2 class="text-center">{{ title }}</h2>
 <nav class="navigation row">
     {{ render_pagination(pagination) }}
-    {{ render_name_lookup(lookup, label) }}
+    {{ render_name_lookup(lookup, functions, statuses, label) }}
+</nav>
+{%- endmacro -%}
+
+{%- macro render_navigation_brand(pagination=None, lookup=None, search=None, label='top', title='') -%}
+<h2 class="text-center">{{ title }}</h2>
+<nav class="navigation row">
+    {{ render_pagination(pagination) }}
+    {{ render_name_lookup_brand(lookup, label) }}
+</nav>
+{%- endmacro -%}
+
+{%- macro render_navigation_substance(pagination=None, lookup=None, search=None, label='top', title='') -%}
+<h2 class="text-center">{{ title }}</h2>
+<nav class="navigation row">
+    {{ render_pagination(pagination) }}
+    {{ render_name_lookup_substance(lookup, label) }}
 </nav>
 {%- endmacro -%}
 
@@ -59,7 +75,103 @@
 </div>
 {% endmacro %}
 
-{%- macro render_name_lookup(lookup, label='') %}
+{%- macro render_name_lookup(lookup, functions, statuses, label='') %}
+<div class="row">
+<div class="col-sm-1 text-center">
+    <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
+        <div class="form-group">
+            <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
+            <div class="col-sm-2">
+                <div class="input-group input-group-full">
+                    <div class="input-group-btn">
+                        <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
+                                aria-haspopup="true" aria-expanded="false">
+{#                            <strong>Filter</strong>:#}
+                            {% if request.args.get('route') %}
+                                {{ (('Route: ' + request.args.get('route', '').split('|')[0]) or 'Filter') | title }}
+                            {% elif request.args.get('function') %}
+                                {{ (('Function: ' + request.args.get('function', '').split('|')[0]) or 'Filter')}}
+                             {% elif request.args.get('status') %}
+                                {{ (('Status: ' + request.args.get('status', '').split('|')[0]) or 'Filter') }}
+                            {% else %}
+                                  {{ 'Filter' | title }}
+                            {% endif %}
+                            <span class="caret"></span>
+                        </button>
+
+                        <ul class="dropdown-menu" role="menu">
+                            <li><a href="{{ url_for(request.endpoint, **request.view_args) }}">None</a></li>
+                            <li role="separator" class="divider"></li>
+                            <li class="dropdown-submenu">
+                                <a tabindex="-1" href="#">Route</a>
+                                <ul class="dropdown-menu">
+                                        <li><a href="{{ url_for(request.endpoint, route='oral', **request.view_args) }}">Oral</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='intravenous|iv', **request.view_args) }}">Intravenous</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='topical', **request.view_args) }}">Topical</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='ophthalmic', **request.view_args) }}">Ophthalmic</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='iv(infusion)', **request.view_args) }}">IV(Infusion)</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='intramuscular', **request.view_args) }}">Intramuscular</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='vaginal', **request.view_args) }}">Vaginal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='subcutaneous', **request.view_args) }}">Subcutaneous</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='transdermal', **request.view_args) }}">Transdermal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='im', **request.view_args) }}">IM-IV</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='rectal', **request.view_args) }}">Rectal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='nasal', **request.view_args) }}">Nasal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='sublingual', **request.view_args) }}">Sublingual</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='buccal', **request.view_args) }}">Buccal</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='auricular', **request.view_args) }}">Auricular (OTIC)</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='inhalation', **request.view_args) }}">Inhalation</a></li>
+                                        <li><a href="{{ url_for(request.endpoint, route='others', **request.view_args) }}">Others</a></li>
+                                </ul>
+                            </li>
+                            <li class="dropdown-submenu">
+                                 <a tabindex="-1" href="#">Function</a>
+                                 <ul class="dropdown-menu">
+                                 {% for function in functions %}
+                                    <li><a href="{{ url_for(request.endpoint, function=function.function_type, **request.view_args) }}">{{ function.function_type }} - {{ function.function_comment }}</a></li>
+                                 {% endfor %}
+                                 </ul>
+                            </li>
+                            <li class="dropdown-submenu">
+                                 <a tabindex="-1" href="#">Status</a>
+                                 <ul class="dropdown-menu">
+                                 {% for status in statuses %}
+                                    <li><a href="{{ url_for(request.endpoint, status=status.status_type, **request.view_args) }}">{{ status.status_type }} - {{ status.status_comment }}</a></li>
+                                 {% endfor %}
+                                 </ul>
+                            </li>
+                        </ul>
+
+                    </div>
+                </div>
+            </div>
+            </div>
+    </form>
+</div>
+<div class="col-sm-2 text-center">
+    <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
+        <div class="form-group">
+            <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
+            <div class="col-sm-12">
+                <div class="input-group input-group-full">
+                    <input class="form-control typeahead"
+                           data-provide="typeahead"
+                           type="text"
+{#                           id="lookup-{{ label }}"#}
+                           id="lookup-excipients"
+                           value="{{ request.values.get('q') or '' }}"
+                           name="q"
+                           autocomplete="off"
+                           placeholder="Search for excipients">
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+</div>
+{% endmacro %}
+
+{%- macro render_name_lookup_brand(lookup, label='') %}
 <div class="col-sm-4 text-center">
     <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
         <div class="form-group">
@@ -69,30 +181,54 @@
                     <div class="input-group-btn">
                         <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
                                 aria-haspopup="true" aria-expanded="false">
-                            <strong>Route</strong>:
-                            {{ (request.args.get('route', '').split('|')[0] or 'any') | title }}
-                            <span class="caret"></span>
+                                      {{ 'Product: '}}
                         </button>
-                        <ul class="dropdown-menu left">
-                            <li><a href="{{ url_for(request.endpoint, **request.view_args) }}">Any</a></li>
-                            <li role="separator" class="divider"></li>
-                            <li><a href="{{ url_for(request.endpoint, route='oral', **request.view_args) }}">Oral</a></li>
-                            <li><a href="{{ url_for(request.endpoint, route='intravenous|iv', **request.view_args) }}">Intravenous</a></li>
-                            <li><a href="{{ url_for(request.endpoint, route='topical', **request.view_args) }}">Topical</a></li>
-
-                        </ul>
                     </div>
-                    <input type="text" class="form-control name-lookup"
-                           id="lookup-{{ label }}" name="q"
-                           placeholder="Search">
+                    <input class="form-control typeahead"
+                           data-provide="typeahead"
+                           type="text"
+{#                           id="lookup-{{ label }}"#}
+                           id="lookup-products"
+                           value="{{ request.values.get('q') or '' }}"
+                           name="q"
+                           autocomplete="off"
+                           placeholder="Search for products">
                 </div>
+            </div>
+        </div>
+    </form>
+</div>
 
+{% endmacro %}
+
+{%- macro render_name_lookup_substance(lookup, label='') %}
+<div class="col-sm-4 text-center">
+    <form class="form-horizontal name-lookup" action="{{ url_for(request.endpoint) }}" method="GET">
+        <div class="form-group">
+            <label for="lookup-{{ label }}" class="col-sm-2 sr-only">Name</label>
+            <div class="col-sm-12">
+                <div class="input-group input-group-full">
+                    <div class="input-group-btn">
+                        <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown"
+                                aria-haspopup="true" aria-expanded="false">
+                                      {{ 'API: '}}
+                        </button>
+                    </div>
+                    <input class="form-control typeahead"
+                           data-provide="typeahead"
+                           type="text"
+{#                           id="lookup-{{ label }}"#}
+                           id="lookup-substances"
+                           value="{{ request.values.get('q') or '' }}"
+                           name="q"
+                           autocomplete="off"
+                           placeholder="Search for APIs">
+                </div>
             </div>
         </div>
     </form>
 </div>
 {% endmacro %}
-
 
 {%- macro render_smiles_search(search, label='') %}
 <div class="col-sm-5 text-center">
@@ -109,6 +245,58 @@
 </div>
 {% endmacro %}
 
+{% macro autocomplete_excipients() %}
+<script type="text/javascript">
+    (function($) {
+        var queryField = $("#lookup-excipients");
+
+        queryField.typeahead({
+           source: function (query, process) {
+               return $.getJSON('/proxy/excipients/autocomplete.json?q=' + query, function (data) {
+                    return process(data.synonyms);
+               });
+           },
+        });
+
+    })(jQuery);
+</script>
+{% endmacro %}
+
+{% macro autocomplete_products() %}
+<script type="text/javascript">
+    (function($) {
+        var queryField = $("#lookup-products");
+
+        queryField.typeahead({
+           source: function (query, process) {
+               return $.getJSON('/proxy/products/autocomplete.json?q=' + query, function (data) {
+                    return process(data.names);
+               });
+           },
+        });
+
+    })(jQuery);
+</script>
+{% endmacro %}
+
+{% macro autocomplete_substances() %}
+<script type="text/javascript">
+    (function($) {
+        var queryField = $("#lookup-substances");
+
+        queryField.typeahead({
+           source: function (query, process) {
+               return $.getJSON('/proxy/substances/autocomplete.json?q=' + query, function (data) {
+                    return process(data.names);
+               });
+           },
+        });
+
+    })(jQuery);
+</script>
+{% endmacro %}
+
+
 
 {% macro render_disqus() %}
 <div class="panel panel-default" id="comments">
@@ -121,11 +309,13 @@
 </div>
 {% endmacro %}
 
-
-{% macro render_disqus_config(identifier, title=None, url=None, category=None) %}
+{% macro render_disqus_config(identifier, shortname, title=None, url=None, category=None) %}
 <script type="text/javascript">
     /* * * CONFIGURATION VARIABLES * * */
-    var disqus_shortname = 'excipients';
+{#    var disqus_shortname = 'excipients';#}
+    {%- if shortname %}
+    var disqus_shortname = {{ shortname | tojson | safe  }};
+    {%- endif %}
     var disqus_identifier = {{ identifier | tojson | safe }};
     {%- if title %}
     var disqus_title = {{ title | tojson | safe  }};
@@ -149,4 +339,5 @@
     <a href="https://disqus.com/?ref_noscript" rel="nofollow">comments powered by Disqus.</a>
 </noscript>
 {% endmacro %}
+
 

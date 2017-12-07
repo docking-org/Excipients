@@ -53,17 +53,19 @@
 <footer>
   <ul class="company">
       <li><a href="https://pharm.ucsf.edu/cersi">CERSI Center of Excellence in Regulatory Science and Innovation</a></li>
-      <li>&copy;2016 CERSI, Teague Sterling, and the UC Regents</li>
+      <li>&copy;2016-2017 CERSI, Teague Sterling, Enkhjargal Algaa and the UC Regents</li>
       {% block footer_company %}{% endblock %}
   </ul>
 
   <ul class="footer-nav">
     <li><a href="https://pharm.ucsf.edu/cersi">CERSI</a></li>
     <li><a href="{{ url_for('.index') }}">Home</a></li>
-    <li><a href="mailto:teague@blur.compbio.ucsf.edu">Contact</a></li>
+    <li><a href="mailto:chemistry4biology@gmail.com">Contact</a></li>
+    <li><a href="http://excipients.ucsf.bkslab.org/stats/">Statistics</a></li>
+
   </ul>
 </footer>
-
+{% include "tracking.html" %}
 <!-- JavaScript at the bottom for fast page loading -->
 {% assets "js_all" %}
     <script type="text/javascript" src="{{ ASSET_URL }}"></script>
