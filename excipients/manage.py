@@ -147,15 +147,15 @@ def pull_brand_and_substance_data(url='https://api.fda.gov', wipe=True, verbose=
                                   logger=current_app.logger)
 
 
-@manager.option('label', nargs='?', default='-', type=argparse.FileType('r'), help="Function definition file to load")
-@manager.option('--wipe', action='store_true', default=False, help="Remove all existing function definitions")
+@manager.option('label', nargs='?', default='-', type=argparse.FileType('r'), help="FDA brand label file to load")
+@manager.option('--wipe', action='store_true', default=False, help="remove all data from Substance, Brand, Brand_Excipient, Substance_Brand tables")
 @manager.option('--verbose', action='store_true', default=False, help="Be noisy")
 def parse_fda_label_data(label=sys.stdin, wipe=False, verbose=False):
     """
-    Parse the original function definition file
+    Parse FDA drug label json file
     Expected fields: abbreviation, definition
 
-    :param excipients: CSV file or stream to read function definition data from
+    :param label: JSON file or stream to read function definition data from
     :param wipe: Will wipe all existing data first (not usually needed)
     :param verbose: Make lots of noise
     :return:
@@ -165,6 +165,36 @@ def parse_fda_label_data(label=sys.stdin, wipe=False, verbose=False):
                                        verbose=verbose,
                                        logger=current_app.logger)
 
+
+@manager.option('status', nargs='?', default='-', type=argparse.FileType('r'), help="Orange book file, included is product nda_id, approvel date and status")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def parse_approval_date_and_status(status=sys.stdin, verbose=False):
+    """
+    Parse the products file from orange book.
+    Expected fields: nda_id, approval_date, status
+
+    :param excipients: CSV file or stream to read function definition data from
+    :param verbose: Make lots of noise
+    :return:
+    """
+    return actions.parse_approval_date_and_status(source=status,
+                                       verbose=verbose,
+                                       logger=current_app.logger)
+
+@manager.option('status', nargs='?', default='-', type=argparse.FileType('r'), help="Orange book file, included is product nda_id, approvel date and status")
+@manager.option('--verbose', action='store_true', default=False, help="Be noisy")
+def check_orange_book(status=sys.stdin, verbose=False):
+    """
+    Check if there are some products in orange book that are not in openfda product file
+    Expected fields: nda_id, approval_date, status
+
+    :param excipients: CSV file or stream to read function definition data from
+    :param verbose: Make lots of noise
+    :return:
+    """
+    return actions.check_orange_book(source=status,
+                                       verbose=verbose,
+                                       logger=current_app.logger)
 
 @manager.option('function', nargs='?', default='-', type=argparse.FileType('r'), help="Function definition file to load")
 @manager.option('--wipe', action='store_true', default=False, help="Remove all existing function definitions")

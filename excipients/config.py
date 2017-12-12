@@ -7,10 +7,10 @@ ASSETS_DEBUG = True  # Don't bundle/minify static assets
 SQLALCHEMY_TRACK_MODIFICATIONS = False
 # SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients'
 # SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients_substances'
-SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/new_excipients'
+# SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/new_excipients'
 
-#SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients_test'
-#SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@localhost:7654/excipients'
+SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients2'
+# SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@localhost:7654/excipients'
 SQLALCHEMY_ECHO = False
 
 # Administrator Configuration { Username: (PASSWORD_HASH, EMAIL_ADDRESS), }
