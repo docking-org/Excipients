@@ -282,7 +282,7 @@ def excipient_detail(token):
     if excipient is None:
         raise abort(404)
 
-    substances = db.session.query(Brand.brand_id, Brand.name.label('brand_name'), Brand.token.label('brand_token'),
+    substances = db.session.query(Brand.brand_id, Brand.name.label('brand_name'), Brand.token.label('brand_token'), Brand.status.label('brand_status'),
                                   Substance.substance_id, Substance.name.label('substance_name'), Substance.token.label('substance_token'),
                                   Substance.zincids, Substance.structure,
                                   Excipient.excipient_id). \
@@ -311,6 +311,7 @@ def excipient_detail(token):
             brand_names['brand_id'] = str(substance.brand_id)
             brand_names['brand_name'] = str(substance.brand_name)
             brand_names['brand_token'] = str(substance.brand_token)
+            brand_names['brand_status'] = str(substance.brand_status)
 
     if 'download' not in request.args:
 

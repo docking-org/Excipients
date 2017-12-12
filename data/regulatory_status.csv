@@ -1,0 +1,10 @@
+type,effect
+BAN,Substances banned prior to the Food Additives Amendment (FAA) because of toxicity. 	
+FS,Substances permitted as optional ingredient in a standardized food.
+GRAS,Generally recognized as safe. 	
+GRAS/FS,Substances generally recognized as safe in foods but limited in standardized foods where the standard provides for its use.
+ILL,Substances used or proposed for use as direct additives in foods without required clearance under the FAA. Their use is illegal. 	
+PD,Substances for which a petition has been filed but denied because of lack of proof of safety.
+PS,Substances for which prior sanction has been granted by FDA for specific uses.  	
+REG,Food additives for which a petition has been filed and a regulation issued.
+REG/FS,Food additives regulated under the FAA and included in a specific food standard.

@@ -13,7 +13,10 @@ import requests
 import time
 import json
 
-
+from datetime import (
+    datetime,
+    date
+)
 
 from .core import (
     db,
@@ -39,7 +42,8 @@ from .models import (
     ExcipientFunction,
     RegulatoryStatus,
     Substance,
-
+    BrandExcipientMap,
+    SubstanceBrandMap
 )
 
 def init_db():
@@ -282,7 +286,7 @@ def pull_substance_zincids(zinc_api_base=None, wipe=False, verbose=False, logger
     db.session.commit()
 
 
-
+# this is not used anymore. This is useful if you crawl the openfda api to extract brand and substance data. But we download the json file from their page instead of using the api
 def pull_brand_and_substance_data(fda_api_base=None, wipe=False, verbose=False, logger=logging):
     """ pulls brand data, generic_name, route and manufacturer data from fda website
         for all excipients name from excipients database.
@@ -386,6 +390,8 @@ def parse_fda_label_data(source, wipe=False, verbose=False, logger=logging):
     if wipe:
         logger.warn("Wiping all brand and substance table data in 3 secondes.... Ctrl-C to abort")
         time.sleep(3)
+        db.session.query(BrandExcipientMap).delete()
+        db.session.query(SubstanceBrandMap).delete()
         db.session.query(Brand).delete()
         db.session.query(Substance).delete()
         db.session.flush()
@@ -393,16 +399,17 @@ def parse_fda_label_data(source, wipe=False, verbose=False, logger=logging):
     # with open(source) as json_file:
     fda_json_data=json.load(source)
 
-    total_brand, total_substance, total_brand_excipient, total_substance_brand  = 0, 0, 0, 0
-    count_brand, count_substance, count_substance_brand, count_brand_excipient = 0, 0, 0, 0
+    total_brand, total_substance, total_brand_excipient, total_substance_brand, total_empty_app_number, total_app_with_part  = 0, 0, 0, 0, 0, 0
+    count_brand, count_substance, count_substance_brand, count_brand_excipient, count_empty_app_number, count_app_with_part = 0, 0, 0, 0, 0, 0
 
-    count_brand, count_brand_excipient, count_substance, count_substance_brand = populate_brand_and_substance_table(fda_json_data, logger=logging)
+    count_brand, count_brand_excipient, count_substance, count_substance_brand, count_empty_app_number, count_app_with_part = populate_brand_and_substance_table(fda_json_data, logger=logging)
 
     total_brand += count_brand
     total_substance += count_substance
     total_brand_excipient += count_brand_excipient
     total_substance_brand += count_substance_brand
-
+    total_empty_app_number += count_empty_app_number
+    total_app_with_part += count_app_with_part
     db.session.commit()
 
     logger.debug("Finished to populate brand table. {} Entries had been inserted".format(total_brand))
@@ -411,9 +418,45 @@ def parse_fda_label_data(source, wipe=False, verbose=False, logger=logging):
         total_brand_excipient))
     logger.debug("Finished to populate substance_brand relationship table. {} Entries had been inserted".format(
         total_substance_brand))
+    logger.debug("There are {} Products that don't have application_number".format(total_empty_app_number))
+    logger.debug("There are {} Products that have application_number starting with 'part'".format(total_app_with_part))
 
+def parse_approval_date_and_status(source, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
 
+    reader = csv.DictReader(source, delimiter='~')
 
+    for row in reader:
+        nda_id = row.get('Appl_No')
+        date = row.get('Approval_Date')
+        status = row.get('Type')
+
+        try:
+            formatted_date = datetime.strptime(date, "%b %d, %Y").date()
+        except ValueError:
+            pass
+
+        if nda_id:
+            brands=db.session.query(Brand).filter(Brand.nda_id.like("%"+nda_id))
+
+            for brand in brands:
+                if brand.approval_date:
+                    if brand.approval_date < formatted_date:
+                        brand.approval_date= formatted_date
+                        brand.status = status
+                else:
+                    brand.approval_date = formatted_date
+                    brand.status = status
+                db.session.add(brand)
+                db.session.commit()
+
+    # db.session.commit()
+
+    logger.debug("Finished to populate status and approval_date in Brand table")
 
 def parse_function_definition(source, wipe=False, verbose=False, logger=logging):
     if verbose:
