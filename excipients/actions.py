@@ -458,6 +458,38 @@ def parse_approval_date_and_status(source, verbose=False, logger=logging):
 
     logger.debug("Finished to populate status and approval_date in Brand table")
 
+def check_orange_book(source, verbose=False, logger=logging):
+    if verbose:
+        if logger is logging:
+            logging.basicConfig(level=logging.DEBUG)
+        else:
+            logger.setLevel(logging.DEBUG)
+
+    orange_book_count = '/home/enkhjargal/PycharmProjects/Excipients/data/orange_book_count'
+    count_missing = 0
+    reader = csv.DictReader(source, delimiter='~')
+
+    for row in reader:
+        nda_id = row.get('Appl_No')
+
+        if nda_id:
+            brands = db.session.query(Brand).filter(Brand.nda_id.like("%" + nda_id)).all()
+
+            if not brands:
+                count_missing +=1
+                with open(orange_book_count, 'a+') as count:
+                    try:
+                        count.write('NDA_ID: ' + str(nda_id))
+                        count.write('\n')
+                    except UnicodeDecodeError as e:
+                        pass
+
+    with open(orange_book_count, 'a+') as count:
+        try:
+            count.write('in total: ' + str(count_missing))
+        except UnicodeDecodeError as e:
+            pass
+
 def parse_function_definition(source, wipe=False, verbose=False, logger=logging):
     if verbose:
         if logger is logging:
