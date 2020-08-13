@@ -886,8 +886,10 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
     count_brand_excipient = 0
     count_empty_app_number = 0
     count_app_with_part = 0
-    output_file = '/home/enkhjargal/PycharmProjects/Excipients/data/missing_excipients'
-    count_file = '/home/enkhjargal/PycharmProjects/Excipients/data/count_file'
+    # output_file = '/home/enkhjargal/PycharmProjects/Excipients/data/missing_excipients'
+    output_file = '/Users/khanh/UCSF/Excipients/data/missing_excipients'
+    # count_file = '/home/enkhjargal/PycharmProjects/Excipients/data/count_file'
+    count_file = '/Users/khanh/UCSF/Excipients/data/count_file'
 
     for index, result in enumerate(fda_results):
         description = application_number = brand_name = generic_name = route = manufacturer = substance_names = excipient_names = purpose = indications = None
@@ -920,7 +922,7 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
 
             nda_id = True
             if application_number:
-                if len(application_number.split('part')) > 1:
+                if len(application_number.decode().split('part')) > 1:
                    count_app_with_part +=1
                    nda_id = False
             else :
@@ -930,6 +932,7 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
             if nda_id:
                 if brand_name:
                     if spl_id:
+                        spl_id = spl_id.decode()
                         brand_token = string_to_token(brand_name)
                         brand_existing = db.session.query(Brand).filter(Brand.spl_id == spl_id).first()
 
@@ -944,7 +947,7 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
 
                         logger.debug("New Brand entry with {}".format(brand.name))
                         count_brand += 1
-                        db.session.add(brand)
+                        #db.session.add(brand)
                     else:
                         brand = brand_existing
                         logger.debug("Brand {} exists. No need to create a new entry".format(brand.name))
@@ -982,7 +985,7 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
                             else:
                                 with open(output_file, 'a+') as output:
                                     try:
-                                        output.write(str(brand.brand_id) + ': ' + excipient_token.encode('utf-8'))
+                                        output.write(str(brand.brand_id) + ': ' + excipient_token)
                                         output.write('\n')
                                     except UnicodeDecodeError as e:
                                         pass
@@ -1015,11 +1018,11 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
                                                     db.session.add(brandExcipientMap)
                                                     count_brand_excipient += 1
                                                     logger.debug("Added Brand relation {} for Excipient {}".format(brand.name, excipient_existing.token))
-                                                    db.session.commit()
+                                                    #db.session.commit()
                                 else:
                                     with open(output_file, 'a+') as output:
                                         try:
-                                            output.write(str(brand.brand_id) + ': ' + excipient_token.encode('utf-8'))
+                                            output.write(str(brand.brand_id) + ': ' + excipient_token)
                                             output.write('\n')
                                         except UnicodeDecodeError as e:
                                             pass
@@ -1027,7 +1030,7 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
 
                     if not substance_names:
                         if generic_name:
-                            substance_names = generic_name.split(',')
+                            substance_names = generic_name.decode().split(',')
 
                     if substance_names:
                         for substance_name in substance_names:
@@ -1040,7 +1043,7 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
                                 db.session.add(substance)
                                 logger.debug("New Substance entry with {}".format(substance.name))
                                 count_substance += 1
-                                db.session.commit()
+                                #db.session.commit()
                             else:
                                 substance = substance_existing
                                 logger.debug("Substance {} exists. No need to create a new entry".format(substance.name))
@@ -1055,9 +1058,9 @@ def populate_brand_and_substance_table(fda_json_data, logger=logging):
                                     count_substance_brand += 1
                                     logger.debug("Added Brand relation {} for Substance {}".format(brand.name,
                                                                                                    substance.name))
-                                    db.session.commit()
+                                    #db.session.commit()
 
-            db.session.commit()
+            #db.session.commit()
 
     with open(count_file, 'a+') as count:
         try:
@@ -1085,7 +1088,7 @@ def load_data_from_fda(searchby, excipient_names, skip=0, fda_api_base=None, fda
                                          'limit': 100,
                                          'skip': skip,
                                          'api_key': 'JJfcHf0nJdi2g4qtXZUNeN9pysKFI7XEoppAvzx0',
-                                         'search': 'effective_time:[19600101 TO 20170117] AND '+searchby+':"' + excipient_names + '"'.replace(' ', '+')
+                                         'search': 'effective_time:[19600101 TO 20200507] AND '+searchby+':"' + excipient_names + '"'.replace(' ', '+')
 
                                          # 'search': 'effective_time:[19600101 TO 20170117] AND inactive_ingredient:"' + excipient_names + '"'.replace(' ', '+')
                                          #'search': 'effective_time:[19600101 TO 20170117] AND "' + excipient_names + '"'.replace(' ', '+')
@@ -1102,7 +1105,8 @@ def load_data_from_fda(searchby, excipient_names, skip=0, fda_api_base=None, fda
 
 
 def string_to_token(token):
-    token = token.replace(':', ' ')
+    print(type(token))
+    token = str(token).replace(':', ' ')
     token = token.strip().lower()
     token = token.replace(' ', '_').replace('/', '_')
     token = ''.join(c for c in token if c.isalnum() or c in ('_', '-', '.'))

@@ -14,12 +14,12 @@ import sys
 
 import itertools
 from flask import current_app
-from flask.ext.script import (
+from flask_script import (
     Manager,
     Shell,
     Server,
 )
-from flask.ext.migrate import MigrateCommand
+from flask_migrate import MigrateCommand
 
 from excipients import (
     actions,

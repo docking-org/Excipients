@@ -1,12 +1,12 @@
 from __future__ import absolute_import
 
 from flask import Flask
-from flask.ext.sqlalchemy import SQLAlchemy
-from flask.ext.migrate import Migrate
-from flask.ext.admin import Admin
-from flask.ext.login import LoginManager
-from flask.ext import excel
-from flask.ext.assets import (
+from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
+from flask_admin import Admin
+from flask_login import LoginManager
+import flask_excel as excel
+from flask_assets import (
     Bundle,
     Environment,
 )

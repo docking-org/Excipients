@@ -2,7 +2,8 @@ from __future__ import absolute_import
 from collections import OrderedDict
 
 import contextlib
-from cStringIO import StringIO
+# from cStringIO import StringIO
+from io import StringIO
 
 from rdkit import Chem as C
 from rdkit.Chem import rdDepictor as Crd
