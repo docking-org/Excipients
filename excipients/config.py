@@ -9,7 +9,7 @@ SQLALCHEMY_TRACK_MODIFICATIONS = False
 # SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients_substances'
 # SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/new_excipients'
 
-SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@phi/excipients2'
+SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@mem2:5434/excipients'
 # SQLALCHEMY_DATABASE_URI = 'postgresql+psycopg2://excipients:excipients@localhost:7654/excipients'
 SQLALCHEMY_ECHO = False
 

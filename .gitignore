@@ -64,3 +64,10 @@ target/
 
 # Git files
 .gitmodules
+
+#Misc
+excipient-env/
+excipient_err
+excipients.ucsf.bkslab.org.acc
+log/
+venv/
