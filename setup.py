@@ -55,8 +55,8 @@ setup(
     ),
     include_package_data=True,
     package_data={
-        'static': 'excipients/static/*',
-        'templates': 'excipients/template/*',
+        'static': ['excipients/static/*'],
+        'templates': ['excipients/template/*'],
     },
     zip_safe=False,
     install_requires=dependencies,

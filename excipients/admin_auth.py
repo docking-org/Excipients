@@ -10,8 +10,8 @@ from flask import (
     request,
     url_for,
 )
-from flask.ext import admin
-from flask.ext import login
+import flask_admin as admin
+import flask_login as login
 
 from .config import ADMINS
 

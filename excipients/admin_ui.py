@@ -3,10 +3,10 @@ from __future__ import absolute_import
 from flask import flash
 
 from flask_admin.babel import lazy_gettext
-from flask.ext.admin import actions
-from flask.ext.admin.contrib.sqla import ModelView
-from flask.ext import login
-from flask.ext.admin.contrib.sqla import filters as sqla_filter
+from flask_admin import actions
+from flask_admin.contrib.sqla import ModelView
+import flask_login as login
+from flask_admin.contrib.sqla import filters as sqla_filter
 from jinja2 import Markup
 from sqlalchemy import func, literal_column
 from wtforms import fields, ValidationError

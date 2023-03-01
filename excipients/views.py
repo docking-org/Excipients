@@ -102,6 +102,7 @@ def get_excipients(cls, this_request,
         approach = 'name'
 
     sorting = cls.name
+    a = None
     if mol is not None and approach != 'name':
         if mol is not None:
             structure = cls.get_element(mol)
@@ -121,7 +122,8 @@ def get_excipients(cls, this_request,
 
     elif 'q' in this_request.args and approach in ('name', 'any'):
         q = str(this_request.args['q'])
-        # if re.match(r"(\d+)\-(\d+)\-(\d+)", q) or re.match(r"(\w+)(\d+)", q) or ('&' in q) or ('|' in q) :
+        a = q
+	# if re.match(r"(\d+)\-(\d+)\-(\d+)", q) or re.match(r"(\w+)(\d+)", q) or ('&' in q) or ('|' in q) :
             # constraints.append(cls.synonyms.any(ExcipientSynonym.value.match(q)))
         # else:
         haystack = func.to_tsvector('english', ExcipientSynonym.value)
@@ -146,8 +148,10 @@ def get_excipients(cls, this_request,
 
     if 'status' in this_request.args:
         constraints.append(cls.status.any(RegulatoryStatus.status_type.match(this_request.args['status'])))
-
-    excipients = excipients.filter(*constraints)
+    if mol is None and a is not None:
+        excipients = excipients.filter(Excipient.name.like('%{0}%'.format(a.upper())))
+    else:
+        excipients = excipients.filter(*constraints)
     excipients = excipients.order_by(sorting)
 
     functions = db.session.query(ExcipientFunction).filter(ExcipientFunction.excipients != None).all()
