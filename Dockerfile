@@ -24,5 +24,5 @@ ARG GIT_TOKEN=$GIT_TOKEN
 ADD excipients excipients
 RUN chmod +x run.sh
 
-EXPOSE 8089
+EXPOSE 8098
 ENTRYPOINT "./run.sh"
