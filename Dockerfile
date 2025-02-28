@@ -10,7 +10,7 @@ RUN apt-get install git -y
 RUN apt-get install gcc -y
 
 ADD environment.yml run.sh ./
-RUN conda create -f environment.yml
+RUN conda env create -f environment.yml
 RUN echo "conda activate excipients-py2" >> ~/.bashrc
 ENV PATH /opt/conda/envs/excipients-py2/bin:$PATH
 
