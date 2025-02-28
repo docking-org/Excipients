@@ -10,4 +10,4 @@ deploy job:
         - docker stop ${CI_PROJECT_NAME} || true
         - docker rm ${CI_PROJECT_NAME} || true
         - docker run --name ${CI_PROJECT_NAME}
-                -d -p 0.0.0.0:8089:8089 ${CI_PROJECT_NAME}:${CI_COMMIT_REF_NAME}-0.1.${CI_JOB_ID}
+                -d -p 0.0.0.0:8093:8093 ${CI_PROJECT_NAME}:${CI_COMMIT_REF_NAME}-0.1.${CI_JOB_ID}
