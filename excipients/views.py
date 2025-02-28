@@ -2,7 +2,7 @@ from collections import OrderedDict
 from collections import defaultdict
 import re
 import requests
-from rdalchemy.rdalchemy import tanimoto_threshold
+from .rdalchemy import tanimoto_threshold
 from flask import(
     abort,
     json,

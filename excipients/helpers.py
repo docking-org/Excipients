@@ -9,8 +9,8 @@ from rdkit import Chem as C
 from rdkit.Chem import rdDepictor as Crd
 from rdkit.Chem import inchi as Ci
 from rdkit.Chem import Draw as CD
-
-from rdalchemy.rdalchemy import tanimoto_threshold
+from excipients import rdalchemy as rdalchemy
+from .rdalchemy import tanimoto_threshold
 from flask import(
     abort,
     current_app,
