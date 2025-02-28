@@ -9,7 +9,7 @@ RUN apt-get install gcc -y
 
 WORKDIR /home/excipients
 ADD environment.yml run.sh ./
-RUN conda env create -f environment.yml -y
+RUN conda env create -f environment.yml
 RUN echo "conda activate excipients" >> ~/.bashrc
 ENV PATH /opt/conda/envs/excipients/bin:$PATH
 
