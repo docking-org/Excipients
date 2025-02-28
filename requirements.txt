@@ -38,7 +38,6 @@ olefile==0.46
 pandas==0.24.2
 pathlib2==2.3.7.post1
 Pillow==6.2.1
-psycopg2==2.8.6
 psycopg2-binary==2.8.6
 pycparser==2.21
 pyexcel==0.5.15
