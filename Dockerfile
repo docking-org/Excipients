@@ -8,7 +8,7 @@ RUN apt-get update && \
 RUN apt-get install vim -y
 RUN apt-get install git -y
 RUN apt-get install gcc -y
-RUN apt install libcairo2 -y
+RUN apt-get install libcairo2 -y
 
 
 ADD requirements.txt run.sh ./
