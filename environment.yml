@@ -40,6 +40,7 @@ dependencies:
     - flask-sqlalchemy==2.5.1
     - flask-wtf==1.0.1
     - greenlet==2.0.2
+    - gunicorn==21.2.0
     - idna==3.10
     - importlib-metadata==4.8.3
     - importlib-resources==5.4.0
@@ -51,6 +52,7 @@ dependencies:
     - markupsafe==2.0.1
     - numpy==1.19.5
     - odfpy==1.4.1
+    - packaging==21.3
     - pillow==8.4.0
     - pip==21.3.1
     - psycopg2-binary==2.7.7
@@ -60,9 +62,11 @@ dependencies:
     - pyexcel-ods==0.6.0
     - pyexcel-webio==0.1.4
     - pyexcel-xls==0.7.0
+    - pyparsing==3.1.4
     - python-dateutil==2.9.0.post0
     - python-editor==1.0.4
     - pytz==2025.1
+    - rdalchemy==0.0.21
     - rdkit-pypi==2021.9.4
     - requests==2.27.1
     - setuptools==59.6.0
