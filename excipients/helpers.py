@@ -3,7 +3,7 @@ from collections import OrderedDict
 
 import contextlib
 # from cStringIO import StringIO
-from StringIO import StringIO
+from io import StringIO, BytesIO
 
 from rdkit import Chem as C
 from rdkit.Chem import rdDepictor as Crd
@@ -144,7 +144,7 @@ def get_molecules_for_view(molecules, page_num, sorting=None, config=None):
 
 
 def image_to_buffer(image, format='PNG'):
-    buf = StringIO()
+    buf = BytesIO()
     image.save(buf, format.upper())
     buf.seek(0)
     return buf

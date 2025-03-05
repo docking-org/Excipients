@@ -1,4 +1,4 @@
-FROM continuumio/miniconda3:4.11.0
+FROM continuumio/miniconda3:latest
 
 WORKDIR /home/excipients
 
@@ -8,20 +8,13 @@ RUN apt-get update && \
 RUN apt-get install vim -y
 RUN apt-get install git -y
 RUN apt-get install gcc -y
-RUN apt-get install libcairo2 libcairo2-dev -y
 
 
 
-ADD requirements.txt run.sh ./
-RUN conda create -c rdkit rdkit python=2.7.18 --name excipients-py2 -y
-RUN echo "conda activate excipients-py2" >> ~/.bashrc
-RUN echo "export LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH" >> ~/.bashrc
-ENV PATH /opt/conda/envs/excipients-py2/bin:$PATH
-ENV LD_LIBRARY_PATH /usr/lib/x86_64-linux-gnu
-
-RUN pip install -r requirements.txt
-RUN apt-get install python-setuptools -y
-RUN pip install gevent==22.10.2
+ADD environment.yml run.sh ./
+RUN conda env create -f environment.yml
+RUN echo "conda activate excipients-py3" >> ~/.bashrc
+ENV PATH /opt/conda/envs/excipients-py3/bin:$PATH
 
 
 ARG GIT_TOKEN=$GIT_TOKEN

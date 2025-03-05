@@ -78,7 +78,6 @@ def get_excipients(cls, this_request,
     page = int(this_request.args.get('page', 1))
     per_page = per_page or current_app.config.get('ITEMS_PER_PAGE', 36)
     constraints = constraints or []
-
     allowed_kinds = [cls.only_of_kind]
     excipients = cls.query
     if allowed_subclasses is not None:
@@ -135,7 +134,6 @@ def get_excipients(cls, this_request,
         # haystack = func.to_tsvector('english', cls.name)
         # needle = func.plainto_tsquery('english', q)
         # constraints.append(haystack.op('@@')(needle))
-
     if 'route' in this_request.args:
         route = this_request.args['route']
         if route=='others':

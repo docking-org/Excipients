@@ -42,9 +42,6 @@ from rdkit.Chem import Descriptors, rdchem
 from rdkit.Chem.Draw import MolToImage
 from rdkit.Chem.rdDistGeom import EmbedMolecule
 
-_all_bytes = string.maketrans('', '')
-
-
 class ChemistryError(ValueError):
     pass
 
@@ -70,11 +67,14 @@ class CustomEqualityBinaryExpression_HACK(elements.BinaryExpression):
         part of the "deep" copy afforded by a traversal that combines
         the _copy_internals() method.
         """
+
         c = cls.__new__(cls)
         c.__dict__ = source.__dict__.copy()
-        elements.ClauseElement._cloned_set._reset(c) ## _reset only available in sqlalchemy <= 1.3.0
-        elements.ColumnElement.comparator._reset(c)
+        
+        # elements.ClauseElement._cloned_set._reset(c) ## _reset only available in sqlalchemy <= 1.3.0
+        # elements.ColumnElement.comparator._reset(c)
 
+        
         # this is a marker that helps to "equate" clauses to each other
         # when a Select returns its list of FROM clauses.  the cloning
         # process leaves around a lot of remnants of the previous clause
@@ -83,17 +83,18 @@ class CustomEqualityBinaryExpression_HACK(elements.BinaryExpression):
         c._is_clone_of = source
 
         c.custom_opstrings = opstrings
+        c.comparator = source.comparator
+
 
         return c
 
 
 def _remove_control_characters(data):
-    if not isinstance(data, basestring):
+    if not isinstance(data, str):
         raise ValueError("Data must be a string")
-    else:
-        data = str(data)
-    return data.translate(_all_bytes, _all_bytes[:32])
-
+    control_char = ''.join(chr(i) for i in range(32))
+    remove_table = str.maketrans('', '', control_char)
+    return data.translate(remove_table)
 
 ## Datatype Converstions
 ## TODO: This should be reorganized... do we even want 
@@ -202,7 +203,7 @@ MOL_PARSERS = [
 
 def attempt_mol_coersion(data, sanitize=True, exclude=()):
      # RDKit doesn't like Unicode
-    if isinstance(data, (basestring, buffer)):
+    if isinstance(data, str):
         data = str(data)
     
     # Record all parsing errors
@@ -236,7 +237,7 @@ def infer_mol_format(data, sanitize=True, exclude=()):
 
 def chunks(xs, k):
     n = len(xs)
-    for i in xrange(0, n, k):
+    for i in range(0, n, k):
         yield xs[i:i+k]
         
 def byte_from_hex(value):
@@ -418,7 +419,7 @@ def attempt_bfp_conversion(data, size=None, method=None, raw_method=None):
         mol = data.as_mol
     elif hasattr(data, 'mol'):
         mol = data.mol
-    elif raw_method is not None and isinstance(data, basestring) and '\x00' not in data:
+    elif raw_method is not None and isinstance(data, str) and '\x00' not in data:
         try:
             mol = raw_method(data)
         except (ValueError, TypeError, AttributeError) as error:
@@ -430,7 +431,7 @@ def attempt_bfp_conversion(data, size=None, method=None, raw_method=None):
         else:
             raise ValueError("Attempting to generate bfp from Mol "
                              "but no method provided")
-    elif isinstance(data, (basestring, buffer)):
+    elif isinstance(data, str):
         data = str(data)
 
     
@@ -876,7 +877,7 @@ class BinaryMolElement(_ExplicitMolElement):
     frontend_coerce = 'binary'
 
     def __init__(self, mol, _force_sanitized=True):
-        if isinstance(mol, basestring):
+        if isinstance(mol, str):
             mol = bytes(mol)
         super(BinaryMolElement, self).__init__(mol, _force_sanitized=_force_sanitized)
 
@@ -1143,6 +1144,7 @@ class Mol(UserDefinedType):
     default_element = RawMolElement
     base_element = RawMolElement
     comparator_factory = _RDKitMolComparator
+    cache_ok = True
 
     def __init__(self, coerce_='smiles', sanitized_=True):
         self.coerce = coerce_
@@ -1253,7 +1255,8 @@ class _RDKitBfpComparator(_RDKitComparator,
 
     @_RDKitComparator._ensure_other_element
     def tanimoto_similar(self, other):
-        return self.op('%%', is_comparison=True)(other)
+        ordering = self.op('%', is_comparison=True)(other)
+        return ordering
     
     @_RDKitComparator._ensure_other_element
     def dice_similar(self, other):
@@ -1261,7 +1264,7 @@ class _RDKitBfpComparator(_RDKitComparator,
     
     @_RDKitComparator._ensure_other_element
     def tanimoto_nearest_neighbors(self, other):
-        ordering = self.op('<%%>')(other)
+        ordering = self.op('<%>')(other)
         ordering.type = DOUBLE_PRECISION()
         return ordering
 
@@ -1641,12 +1644,12 @@ if __name__ == '__main__':
     
     
     aspirin = db.query(Substance).filter(Substance.sub_id==53).one()
-    print aspirin.smiles
-    print aspirin.structure.as_pdb
+    print(aspirin.smiles)
+    print(aspirin.structure.as_pdb)
     
     tenbenz = db.query(Substance)\
                 .filter(Substance.structure.contains('c1cccccc1'))\
                 .limit(10)
     
     for substance in tenbenz:
-        print substance.sub_id, substance.smarts
+        print(substance.sub_id, substance.smarts)

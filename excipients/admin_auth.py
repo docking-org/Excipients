@@ -48,8 +48,8 @@ class Administrator(login.UserMixin):
 
 
 class AdministratorLoginForm(Form):
-    username = StringField(validators=[validators.required()])
-    password = PasswordField(validators=[validators.required()])
+    username = StringField(validators=[validators.DataRequired()])
+    password = PasswordField(validators=[validators.DataRequired()])
     
     @property
     def get_specified_user(self):
