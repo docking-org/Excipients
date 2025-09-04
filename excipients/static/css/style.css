@@ -12,6 +12,10 @@ body {
   padding-top: 60px;
   /*font-size: inherit;*/
 }
+a {
+  color: #236caa;
+}
+
 
 section {
   overflow: auto;
