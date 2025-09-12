@@ -36,6 +36,17 @@ textarea {
 .navbar-form input[type="password"] {
   width: 180px;
 }
+.navbar-brand {
+  color: #5caab7;
+}
+
+.navbar-nav > li > a {
+  color: #a7acae;
+}
+.navbar-nav > li > a:hover {
+  color: #ffffff;
+  background-color: transparent;
+}
 
 
 .form-register {
