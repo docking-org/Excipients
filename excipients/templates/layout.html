@@ -53,7 +53,8 @@
 <footer>
   <ul class="company">
       <li><a href="https://pharm.ucsf.edu/cersi">CERSI Center of Excellence in Regulatory Science and Innovation</a></li>
-      <li>&copy;2016-2017 CERSI, Teague Sterling, Enkhjargal Algaa and the UC Regents</li>
+      <!-- <li id="copyright">&copy;2016- CERSI, Teague Sterling, Enkhjargal Algaa and the UC Regents</li> -->
+      <li id="copyright"></li>
       {% block footer_company %}{% endblock %}
   </ul>
 
@@ -71,7 +72,15 @@
     <script type="text/javascript" src="{{ ASSET_URL }}"></script>
   <script type="text/javascript" src="{{ url_for('static', filename='js/plugins.js') }}"></script>
   <script type="text/javascript" src="{{ url_for('static', filename='js/script.js') }}"></script>
+ <!-- get this year -->
+  <script>
+    var year = new Date().getFullYear();
+    document.write(year);
+    document.getElementById("copyright").innerHTML = "&copy;2016-" + year + " CERSI, Teague Sterling, Enkhjargal Algaa and the UC Regents";
+  </script>
+
 {% endassets %}
+
 {% block js %}{% endblock %}
 <!-- end scripts -->
 {% endblock %}

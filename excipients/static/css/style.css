@@ -14,6 +14,7 @@ body {
 }
 a {
   color: #236caa;
+  font-weight: 200;
 }
 
 
@@ -47,6 +48,7 @@ textarea {
   color: #ffffff;
   background-color: transparent;
 }
+
 
 
 .form-register {
