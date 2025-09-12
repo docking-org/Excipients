@@ -38,7 +38,9 @@ textarea {
   width: 180px;
 }
 .navbar-brand {
-  color: #5caab7;
+  color: #5caab7 !important;
+  font-weight: 700 !important;
+  font-size: 24px !important;
 }
 
 .navbar-nav > li > a {
