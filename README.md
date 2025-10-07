@@ -6,9 +6,9 @@
     conda env create -f environment.yml
 ```
 
-2. Run the application on port 8098
+2. Run the application on port 8093
 ```
-    python manage.py server
+    sh run.sh
 ```
 
 ## Setup Excipients DB

@@ -2,7 +2,11 @@ variables:
   CI_PROJECT_NAME : excipients
 deploy job:
   stage: deploy
+  only:
+    - development
+
   tags:
+
         - excipients
   script:
         - docker build --build-arg GIT_TOKEN=${GIT_TOKEN}
