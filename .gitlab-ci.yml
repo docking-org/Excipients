@@ -16,3 +16,22 @@ deploy job:
         - docker run --name ${CI_PROJECT_NAME}
                         -d --restart unless-stopped
                         -p 0.0.0.0:8093:8093 ${CI_PROJECT_NAME}:${CI_COMMIT_REF_NAME}-0.1.${CI_JOB_ID}
+
+variables:
+  CI_PROJECT_NAME : excipients
+deploy job:
+  stage: deploy
+  only:
+    - <change_to_your_branch>
+
+  tags:
+
+        - excipients
+  script:
+        - docker build --build-arg GIT_TOKEN=${GIT_TOKEN}
+              -t "${CI_PROJECT_NAME}:${CI_COMMIT_REF_NAME}-0.1.${CI_JOB_ID}" .
+        - docker stop ${CI_PROJECT_NAME} || true
+        - docker rm ${CI_PROJECT_NAME} || true
+        - docker run --name ${CI_PROJECT_NAME}
+                        -d --restart unless-stopped
+                        -p 0.0.0.0:8096:8096 ${CI_PROJECT_NAME}:${CI_COMMIT_REF_NAME}-0.1.${CI_JOB_ID}
