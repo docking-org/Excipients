@@ -26,7 +26,7 @@ deploy job:
   tags:
         - excipients-dev
   script:
-        - docker build --build-arg GIT_TOKEN=${GIT_TOKEN}
+        - docker build -f Dockerfile.dev --build-arg GIT_TOKEN=${GIT_TOKEN}
               -t "${CI_PROJECT_NAME}:${CI_COMMIT_REF_NAME}-0.1.${CI_JOB_ID}" .
         - docker stop ${CI_PROJECT_NAME} || true
         - docker rm ${CI_PROJECT_NAME} || true
