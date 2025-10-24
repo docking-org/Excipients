@@ -25,8 +25,8 @@ deploy development job:
   script:
         - docker build -f Dockerfile.dev --build-arg GIT_TOKEN=${GIT_TOKEN}
               -t "${CI_PROJECT_NAME}:${CI_COMMIT_REF_NAME}-0.1.${CI_JOB_ID}" .
-        - docker stop ${CI_PROJECT_NAME} || true
-        - docker rm ${CI_PROJECT_NAME} || true
-        - docker run --name ${CI_PROJECT_NAME}
+        - docker stop ${CI_PROJECT_NAME}-dev || true
+        - docker rm ${CI_PROJECT_NAME}-dev || true
+        - docker run --name ${CI_PROJECT_NAME}-dev
                         -d --restart unless-stopped
                         -p 0.0.0.0:8096:8096 ${CI_PROJECT_NAME}-dev:${CI_COMMIT_REF_NAME}-dev-0.1.${CI_JOB_ID}
