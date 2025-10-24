@@ -19,7 +19,7 @@ deploy production job:
 deploy development job:
   stage: deploy
   only:
-    - py2to3
+    - development
   tags:
         - excipients-dev
   script:
