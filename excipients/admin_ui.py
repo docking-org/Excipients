@@ -7,7 +7,7 @@ from flask_admin import actions
 from flask_admin.contrib.sqla import ModelView
 import flask_login as login
 from flask_admin.contrib.sqla import filters as sqla_filter
-from jinja2 import Markup
+from jinja2.utils import Markup
 from sqlalchemy import func, literal_column
 from wtforms import fields, ValidationError
 from . import (

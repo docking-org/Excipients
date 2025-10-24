@@ -40,7 +40,7 @@ from sqlalchemy.dialects.postgresql import (
 from sqlalchemy.ext.associationproxy import association_proxy
 from sqlalchemy.ext.declarative import declared_attr
 from sqlalchemy.ext.hybrid import hybrid_property
-from rdalchemy import Mol
+from .rdalchemy import Mol
 from sqlalchemy.orm import (
     foreign,
     column_property,

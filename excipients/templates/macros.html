@@ -1,5 +1,5 @@
 {%- macro render_navigation(pagination=None, lookup=None, search=None, label='top', title='') -%}
-<h2 class="text-center">{{ title }}</h2>
+<h2 class="text-center">{{ title if title else 'No title available' }}</h2>
 <nav class="navigation row">
     {{ render_pagination(pagination) }}
     {{ render_name_lookup(lookup, functions, statuses, label) }}
@@ -7,7 +7,7 @@
 {%- endmacro -%}
 
 {%- macro render_navigation_brand(pagination=None, lookup=None, search=None, label='top', title='') -%}
-<h2 class="text-center">{{ title }}</h2>
+<h2 class="text-center">{{ title if title else 'No title available' }}</h2>
 <nav class="navigation row">
     {{ render_pagination(pagination) }}
     {{ render_name_lookup_brand(lookup, label) }}
@@ -15,7 +15,7 @@
 {%- endmacro -%}
 
 {%- macro render_navigation_substance(pagination=None, lookup=None, search=None, label='top', title='') -%}
-<h2 class="text-center">{{ title }}</h2>
+<h2 class="text-center">{{ title if title else 'No title available' }}</h2>
 <nav class="navigation row">
     {{ render_pagination(pagination) }}
     {{ render_name_lookup_substance(lookup, label) }}

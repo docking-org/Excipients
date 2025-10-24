@@ -7,12 +7,12 @@
             <div class="pull-right logos">
 
                 <a href="https://www.ucsf.edu/" title="University of California, San Francisco" target="_blank">
-                    <img class="logo" src="{{  url_for('static', filename='ucsf-logo.png') }}">
+                    <img class="logo" src="{{  url_for('static', filename='ucsf-logo.png') }}" alt="ucsf-logo">
                 </a>
                 <a href="https://pharm.ucsf.edu/cersi"
                    title="UCSF/Stanford Center of Excellence in Regulatory Science and Innovation"
                    target="_blank">
-                    <img class="logo" src="{{  url_for('static', filename='cersi.jpeg') }}">
+                    <img class="logo" src="{{  url_for('static', filename='cersi.jpeg') }}" alt="cersi-logo">
                 </a>
             </div>
             <h1 class="title">
@@ -46,7 +46,7 @@
                 <div class="row">
                     <div class="col-sm-12">
                         <h2>
-                            <img class="icon" src="{{ url_for('static', filename='chemical.png') }}">
+                            <img class="icon" src="{{ url_for('static', filename='chemical.png') }}" alt="Molecule-icon">
                             <a href="{{ url_for('.molecular_excipients_list') }}">Molecular</a>
                         </h2>
 
@@ -54,7 +54,7 @@
                     </div>
                     <div class="col-sm-12">
                         <h2>
-                            <img class="icon" src="{{ url_for('static', filename='pill.png') }}">
+                            <img class="icon" src="{{ url_for('static', filename='pill.png') }}" alt="pill-icon">
                             <a href="{{ url_for('.search_excipients', route='oral') }}">Oral</a>
                         </h2>
 
@@ -62,7 +62,7 @@
                     </div>
                     <div class="col-sm-12">
                         <h2>
-                            <img class="icon" src="{{ url_for('static', filename='missing.png') }}">
+                            <img class="icon" src="{{ url_for('static', filename='missing.png') }}" alt="missing-icon">
                             <a href="{{ url_for('.unresolved_excipients_list') }}">Unresolved</a>
                         </h2>
 
@@ -70,7 +70,7 @@
                     </div>
                     <div class="col-sm-12">
                         <h2>
-                            <img class="icon" src="{{ url_for('static', filename='unused.png') }}">
+                            <img class="icon" src="{{ url_for('static', filename='unused.png') }}" alt="unused-icon">
                             <a href="{{ url_for('.unused_excipients_list') }}">Rarely Used</a>
                         </h2>
 
@@ -148,8 +148,8 @@
                         perhaps an error you would like to report. Many pages have a comment
                         section at the bottom, where you can tell us what you think!  We also
                         welcome feedback by email to
-                        <a href="mailto:chemistry4biology@gmail.com">chemistry4biology@gmail.com</a>
-                        or on twitter at <a href="https://twitter.com/chem4biology">@chem4biology</a>.
+                        <a href="mailto:chemistry4biology@gmail.com">chemistry4biology_at_gmail(dot)com</a>
+                        or on X at <a href="https://x.com/chem4biology">@chem4biology</a>.
                     </p>
                 </div>
             </div>

@@ -3,14 +3,14 @@ from collections import OrderedDict
 
 import contextlib
 # from cStringIO import StringIO
-from StringIO import StringIO
+from io import StringIO, BytesIO
 
 from rdkit import Chem as C
 from rdkit.Chem import rdDepictor as Crd
 from rdkit.Chem import inchi as Ci
 from rdkit.Chem import Draw as CD
-
-from rdalchemy.rdalchemy import tanimoto_threshold
+from excipients import rdalchemy as rdalchemy
+from .rdalchemy import tanimoto_threshold
 from flask import(
     abort,
     current_app,
@@ -144,7 +144,7 @@ def get_molecules_for_view(molecules, page_num, sorting=None, config=None):
 
 
 def image_to_buffer(image, format='PNG'):
-    buf = StringIO()
+    buf = BytesIO()
     image.save(buf, format.upper())
     buf.seek(0)
     return buf

@@ -12,6 +12,11 @@ body {
   padding-top: 60px;
   /*font-size: inherit;*/
 }
+a {
+  color: #236caa;
+  font-weight: 200;
+}
+
 
 section {
   overflow: auto;
@@ -32,6 +37,21 @@ textarea {
 .navbar-form input[type="password"] {
   width: 180px;
 }
+.navbar-brand {
+  color: #5caab7 !important;
+  font-weight: 700 !important;
+  font-size: 24px !important;
+}
+
+.navbar-inverse .navbar-nav > li > a {
+  color: #9b9191;
+  
+}
+.navbar-nav > li > a:hover {
+  color: #ffffff;
+  background-color: transparent;
+}
+
 
 
 .form-register {

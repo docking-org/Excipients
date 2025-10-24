@@ -6,7 +6,8 @@
             <img src="{{ url_for('.draw', smiles=excipient.smiles, variant='large') }}"
                  alt="{{ excipient.name }}">
             {% else %}
-            <img src="{{ url_for('static', filename='blank.png') }}">
+            <img src="{{ url_for('static', filename='blank.png') }}"
+                    alt="blank.png">
             {% endif %}
         {% endif %}
         {% if include_name %}
@@ -34,7 +35,8 @@
             <img src="{{ url_for('.draw', smiles=substance.smiles, variant='large') }}"
                  alt="{{ substance.name }}">
             {% else %}
-            <img src="{{ url_for('static', filename='blank.png') }}">
+            <img src="{{ url_for('static', filename='blank.png') }}"
+                alt="blank.png">
             {% endif %}
 
         {% if include_name %}
@@ -296,7 +298,7 @@
 
             <td title="Zincids">
               {% if substance.zincids %}
-               <a href="http://zinc15.docking.org/substances/ZINC{{ substance.zincids}}" target="_blank"
+               <a href="https://zinc15.docking.org/substances/ZINC{{ substance.zincids}}" target="_blank"
                 >ZINC{{ substance.zincids }}</a>
               {% endif %}
             </td>
