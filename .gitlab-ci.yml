@@ -1,7 +1,7 @@
 variables:
   CI_PROJECT_NAME : excipients
-deploy job:
-  stage: deploy production
+deploy production job:
+  stage: deploy
   only:
     - master
   tags:
@@ -16,8 +16,8 @@ deploy job:
                         -p 0.0.0.0:8093:8093 ${CI_PROJECT_NAME}:${CI_COMMIT_REF_NAME}-0.1.${CI_JOB_ID}
 
 
-deploy job:
-  stage: deploy development
+deploy development job:
+  stage: deploy
   only:
     - <change_to_your_branch>
   tags:
