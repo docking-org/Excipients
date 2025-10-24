@@ -1,9 +1,9 @@
 variables:
   CI_PROJECT_NAME : excipients
 deploy job:
-  stage: deploy
+  stage: deploy production
   only:
-    - development
+    - master
 
   tags:
 
@@ -20,7 +20,7 @@ deploy job:
 variables:
   CI_PROJECT_NAME : excipients-dev
 deploy job:
-  stage: deploy
+  stage: deploy development
   only:
     - <change_to_your_branch>
   tags:
