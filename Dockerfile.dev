@@ -8,9 +8,9 @@ RUN apt-get install git -y
 RUN apt-get install gcc g++ -y
 
 WORKDIR /home/excipients
-ADD run.sh environment.yml ./
+ADD run.sh py3environment.yml ./
 
-RUN conda env create -f environment.yml 
+RUN conda env create -f py3environment.yml 
 RUN echo "conda activate excipients-py3" > ~/.bashrc
 ENV PATH /opt/conda/envs/excipients-py3/bin:$PATH
 
