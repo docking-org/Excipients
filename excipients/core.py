@@ -26,6 +26,7 @@ migrate = Migrate(app, db=db)
 login = LoginManager(app)
 login.user_loader(admin_auth.get_administrator)
 admin = Admin(app, index_view=admin_auth.AuthenticatedAdminIndexView())
+excel.init_excel(app)
 
 assets = Environment(app)
 assets.register("css_all", Bundle(
