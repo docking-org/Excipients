@@ -382,7 +382,11 @@ def substances_list():
 
 @app.route('/api/<token>/')
 def substance_detail(token):
-    substance_token=str(token)
+    # url decode token
+    token = requests.utils.unquote(token)
+    if " " in token:
+        token = token.replace(" ", "_")
+    substance_token=str(token).lower()
     constraints = []
     substance=Substance.query.filter(Substance.token==substance_token).first()
     constraints.append(Excipient.substances.any(Substance.substance_id.in_((substance.substance_id,))))
