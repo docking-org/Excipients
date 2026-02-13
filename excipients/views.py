@@ -383,7 +383,7 @@ def substances_list():
 @app.route('/api/<token>/')
 def substance_detail(token):
     # url decode token
-    token = requests.utils.unquote(token)
+    token = requests.utils.unquote(token.strip())
     if " " in token:
         token = token.replace(" ", "_")
     substance_token=str(token).lower()
