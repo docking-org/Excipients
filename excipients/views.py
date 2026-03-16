@@ -383,7 +383,7 @@ def substances_list():
 @app.route('/api/<token>/')
 def substance_detail(token):
     # url decode token
-    token = requests.utils.unquote(token)
+    token = requests.utils.unquote(token.strip())
     if " " in token:
         token = token.replace(" ", "_")
     substance_token=str(token).lower()
@@ -454,13 +454,17 @@ def brands_list():
 @app.route('/product/<id>/')
 def brand_detail(id):
 
-    # brand_token=str(token)
-    brand_id = int(id)
-    brand=Brand.query.filter(Brand.brand_id == brand_id).first()
-
+    if not id.isdigit():
+        brand_name = str(id).lower().replace("_", " ")
+        brand = Brand.query.filter(func.lower(Brand.name) == brand_name).first()
+    else:
+        brand_id = int(id)
+        brand=Brand.query.filter(Brand.brand_id == brand_id).first()
+    print(brand)
+    if brand is None:
+        return render_template('404.html')
     excipient_count=brand.excipients.count()
     substance_count=brand.substances.count()
-
     return render_template('excipients/brand_detail.html',
                            brand=brand,
                            excipient_count=excipient_count,

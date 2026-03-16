@@ -665,7 +665,7 @@ class Brand(Model):
 
 
     def __str__(self):
-        return self.brand_name
+        return self.name
 
     @staticmethod
     def string_to_token(token):
