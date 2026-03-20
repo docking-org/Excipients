@@ -1105,7 +1105,6 @@ def load_data_from_fda(searchby, excipient_names, skip=0, fda_api_base=None, fda
 
 
 def string_to_token(token):
-    print(type(token))
     token = str(token).replace(':', ' ')
     token = token.strip().lower()
     token = token.replace(' ', '_').replace('/', '_')

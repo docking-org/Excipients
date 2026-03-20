@@ -383,12 +383,14 @@ def substances_list():
 @app.route('/api/<token>/')
 def substance_detail(token):
     # url decode token
-    token = requests.utils.unquote(token.strip())
+    token = requests.utils.unquote(token.strip().lower())
     if " " in token:
         token = token.replace(" ", "_")
     substance_token=str(token).lower()
     constraints = []
     substance=Substance.query.filter(Substance.token==substance_token).first()
+    if substance is None:
+        return render_template('404.html')
     constraints.append(Excipient.substances.any(Substance.substance_id.in_((substance.substance_id,))))
     excipients=Excipient.query.filter(*constraints)
 
@@ -460,7 +462,6 @@ def brand_detail(id):
     else:
         brand_id = int(id)
         brand=Brand.query.filter(Brand.brand_id == brand_id).first()
-    print(brand)
     if brand is None:
         return render_template('404.html')
     excipient_count=brand.excipients.count()
