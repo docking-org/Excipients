@@ -124,7 +124,7 @@ def draw_mol(mol, format='png', variant='normal'):
     if variant == 'large':
         image_size = (image_size[0] * 2, image_size[1] * 2)
     elif variant == 'small':
-        image_size = (image_size[0] / 2, image_size[1] / 2)
+        image_size = (image_size[0] // 2, image_size[1] // 2)
     image = CD.MolToImage(mol, size=image_size)
     image_data = image_to_buffer(image, format)
     mime_type = IMAGE_FORMAT_MIME_TYPES.get(format)
