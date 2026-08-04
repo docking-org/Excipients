@@ -139,13 +139,13 @@ def get_excipients(cls, this_request,
         if route=='others':
             constraints.append(cls.dosages.any(~ExcipientDosage.route.in_(ROUTE_KINDS)))
         else:
-            constraints.append(cls.dosages.any(ExcipientDosage.route.match(this_request.args['route'])))
+            constraints.append(cls.dosages.any(ExcipientDosage.route.ilike(this_request.args['route'])))
 
     if 'function' in this_request.args:
-        constraints.append(cls.functions.any(ExcipientFunction.function_type.match(this_request.args['function'])))
+        constraints.append(cls.functions.any(ExcipientFunction.function_type.ilike(this_request.args['function'])))
 
     if 'status' in this_request.args:
-        constraints.append(cls.status.any(RegulatoryStatus.status_type.match(this_request.args['status'])))
+        constraints.append(cls.status.any(RegulatoryStatus.status_type.ilike(this_request.args['status'])))
     if mol is None and a is not None:
         excipients = excipients.filter(Excipient.name.like('%{0}%'.format(a.upper())))
     else:
