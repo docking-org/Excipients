@@ -48,12 +48,14 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             <dd>
                                 <div class="synonyms-pre-scrollable">
                                 <ul class="list-inline list-inline-delimited">
-                                  {% for synonym in excipient.synonym_entries %}
-                                   {% if synonym.kind=='COMPOUND' %}
+                                  {% for synonym in excipient.synonym_entries if synonym.kind == 'COMPOUND' %}
                                         <li>
                                             {{synonym._lower_name | title}}
                                         </li>
-                                   {% endif %}
+                                  {% else %}
+                                        <li>
+                                            N/A
+                                        </li>
                                   {% endfor %}
                                 </ul>
                                 </div>
@@ -62,9 +64,14 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                         <dt>ZINC ID(s)</dt>
                         <dd>
                             <ul class="list-inline">
-                            {% for sub_id in excipient.zinc_sub_ids %}
-                                <li><a href="https://zinc15.docking.org/substances/ZINC{{ sub_id | urlencode }}" target="_blank"
-                                        >ZINC{{ sub_id }}</a></li>
+                            {% for sub_id in excipient.zinc_sub_ids or [] %}
+                                {% if sub_id %}
+                                    <li><a href="https://zinc15.docking.org/substances/ZINC{{ sub_id | urlencode }}" target="_blank">ZINC{{ sub_id }}</a></li>
+                                {% else %}
+                                    <li>N/A</li>
+                                {% endif %}
+                            {% else %}
+                                <li>N/A</li>
                             {% endfor %}
                             </ul>
                         </dd>
