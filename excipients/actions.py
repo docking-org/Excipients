@@ -909,7 +909,10 @@ def write_substances_to_records(substances):
         if substance.substance_id:
 
             name = substance.name
-            structure = substance.structure.as_smiles if substance.structure is not None else ''
+            try:
+                structure = substance.structure.as_smiles if substance.structure is not None else ''
+            except (ValueError, Exception):
+                structure = ''
             zincids = substance.zincids if substance.zincids is not None else ''
             brands = ', '.join(brand.name for brand in substance.brands.all())
 
