@@ -37,7 +37,7 @@ from sqlalchemy.dialects.postgresql.base import (
     ischema_names,
 )
 
-from rdkit import Chem, DataStructs
+from rdkit import Chem, DataStructs, RDLogger
 from rdkit.Chem import Descriptors, rdchem
 from rdkit.Chem.Draw import MolToImage
 from rdkit.Chem.rdDistGeom import EmbedMolecule
@@ -130,7 +130,10 @@ def extract_mol_element(mol, sanitize=True):
 
 def smiles_to_mol(smiles, sanitize=True):
     smiles = _remove_control_characters(smiles)
+    _rdlogger = RDLogger.logger()
+    _rdlogger.setLevel(RDLogger.CRITICAL)
     mol = Chem.MolFromSmiles(smiles, sanitize=False)
+    _rdlogger.setLevel(RDLogger.WARNING)
     if mol is None:
         raise ValueError("Failed to parse SMILES: `{0}`".format(smiles))
     if sanitize:
