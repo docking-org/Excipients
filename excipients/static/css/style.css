@@ -107,6 +107,10 @@ footer ul.company li {
   float: none;
 }
 
+footer .company #copyright {
+  color: #767676;
+}
+
 footer .footer-nav {
   float: right;
   margin-right: 25px;

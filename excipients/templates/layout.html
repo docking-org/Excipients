@@ -3,85 +3,99 @@
 <!--[if lt IE 7]> <html class="no-js lt-ie9 lt-ie8 lt-ie7" lang="en"> <![endif]-->
 <!--[if IE 7]>    <html class="no-js lt-ie9 lt-ie8" lang="en"> <![endif]-->
 <!--[if IE 8]>    <html class="no-js lt-ie9" lang="en"> <![endif]-->
-<!--[if gt IE 8]><!--> <html class="no-js" lang="en"> <!--<![endif]-->
-<head>
-  <meta charset="utf-8">
+<!--[if gt IE 8]><!-->
+<html class="no-js" lang="en">
+  <!--<![endif]-->
+  <head>
+    <meta charset="utf-8" />
 
-  <title>{% block page_title %} CERSI Excipients Browser {% endblock %}</title>
-  <meta name="description" content="{% block meta_description %}{% endblock %}">
-  <meta name="author" content="{% block meta_author %}{% endblock %}">
+    <title>
+      {% block page_title %} CERSI Excipients Browser {% endblock %}
+    </title>
+    <meta
+      name="description"
+      content="{% block meta_description %}{% endblock %}"
+    />
+    <meta name="author" content="{% block meta_author %}{% endblock %}" />
 
-  <!-- Mobile viewport optimized: h5bp.com/viewport -->
-  <meta name="viewport" content="width=device-width">
-  {% assets "css_all" %}
-    <link rel="stylesheet" href="{{ ASSET_URL }}">
-  {% endassets %}
-  {% block css %}{% endblock %}
+    <!-- Mobile viewport optimized: h5bp.com/viewport -->
+    <meta name="viewport" content="width=device-width" />
+    {% assets "css_all" %}
+    <link rel="stylesheet" href="{{ ASSET_URL }}" />
+    {% endassets %} {% block css %}{% endblock %}
+  </head>
 
-</head>
+  <body class="{% block body_class %}{% endblock %}">
+    {% block body %} {% with form=form %} {% include "nav.html" %} {% endwith %}
 
-<body class="{% block body_class %}{% endblock %}">
-{% block body %}
-{% with form=form  %}
-{% include "nav.html" %}
-{% endwith %}
+    <header>{% block header %}{% endblock %}</header>
+    <div class="{% block content_class %}container{% endblock content_class %}">
+      <div role="main">
+        {% with messages = get_flashed_messages(with_categories=true) %} {% if
+        messages %}
+        <div class="row">
+          <div class="col-md-12">
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <a class="close" title="Close" href="#" data-dismiss="alert"
+                >&times;</a
+              >
+              {{message}}
+            </div>
+            <!-- end .alert -->
+            {% endfor %}
+          </div>
+          <!-- end col-md -->
+        </div>
+        <!-- end row -->
+        {% endif %} {% endwith %} {% block content %}{% endblock %}
+      </div>
+    </div>
+    <!-- end container -->
 
-<header>{% block header %}{% endblock %}</header>
-<div class="{% block content_class %}container{% endblock content_class %}">
+    <footer>
+      <ul class="company">
+        <li>
+          <a href="https://pharm.ucsf.edu/cersi"
+            >CERSI Center of Excellence in Regulatory Science and Innovation</a
+          >
+        </li>
+        <li id="copyright"></li>
+        {% block footer_company %}{% endblock %}
+      </ul>
 
-  <div role="main">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    <div class="row">
-      <div class="col-md-12">
-        {% for category, message in messages %}
-        <div class="alert alert-{{ category }}">
-          <a class="close" title="Close" href="#" data-dismiss="alert">&times;</a>
-         {{message}}
-        </div><!-- end .alert -->
-        {% endfor %}
-      </div><!-- end col-md -->
-    </div><!-- end row -->
-        {% endif %}
-    {% endwith %}
-
-    {% block content %}{% endblock %}
-  </div>
-
-</div><!-- end container -->
-
-<footer>
-  <ul class="company">
-      <li><a href="https://pharm.ucsf.edu/cersi">CERSI Center of Excellence in Regulatory Science and Innovation</a></li>
-      <!-- <li id="copyright">&copy;2016- CERSI, Teague Sterling, Enkhjargal Algaa and the UC Regents</li> -->
-      <li id="copyright"></li>
-      {% block footer_company %}{% endblock %}
-  </ul>
-
-  <ul class="footer-nav">
-    <li><a href="https://pharm.ucsf.edu/cersi">CERSI</a></li>
-    <li><a href="{{ url_for('.index') }}">Home</a></li>
-    <li><a href="mailto:chemistry4biology@gmail.com">Contact</a></li>
-    <li><a href="http://excipients.ucsf.bkslab.org/stats/">Statistics</a></li>
-
-  </ul>
-</footer>
-{% include "tracking.html" %}
-<!-- JavaScript at the bottom for fast page loading -->
-{% assets "js_all" %}
+      <ul class="footer-nav">
+        <li><a href="https://pharm.ucsf.edu/cersi">CERSI</a></li>
+        <li><a href="{{ url_for('.index') }}">Home</a></li>
+        <li><a href="mailto:chemistry4biology@gmail.com">Contact</a></li>
+        <li>
+          <a href="http://excipients.ucsf.bkslab.org/stats/">Statistics</a>
+        </li>
+      </ul>
+    </footer>
+    {% include "tracking.html" %}
+    <!-- JavaScript at the bottom for fast page loading -->
+    {% assets "js_all" %}
     <script type="text/javascript" src="{{ ASSET_URL }}"></script>
-  <script type="text/javascript" src="{{ url_for('static', filename='js/plugins.js') }}"></script>
-  <script type="text/javascript" src="{{ url_for('static', filename='js/script.js') }}"></script>
- <!-- get this year -->
-  <script>
-    var year = new Date().getFullYear();
-    document.getElementById("copyright").innerHTML = "&copy;2016-" + year + " CERSI, Teague Sterling, Enkhjargal Algaa and the UC Regents";
-  </script>
+    <script
+      type="text/javascript"
+      src="{{ url_for('static', filename='js/plugins.js') }}"
+    ></script>
+    <script
+      type="text/javascript"
+      src="{{ url_for('static', filename='js/script.js') }}"
+    ></script>
+    <!-- get this year -->
+    <script>
+      var year = new Date().getFullYear();
+      document.getElementById("copyright").innerHTML =
+        "&copy;2016-" +
+        year +
+        " CERSI, Teague Sterling, Enkhjargal Algaa and the UC Regents";
+    </script>
 
-{% endassets %}
-
-{% block js %}{% endblock %}
-<!-- end scripts -->
-{% endblock %}
-</body>
+    {% endassets %} {% block js %}{% endblock %}
+    <!-- end scripts -->
+    {% endblock %}
+  </body>
 </html>
