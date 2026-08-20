@@ -109,10 +109,10 @@ CERSI Excipients Browser - {{ substance.name | e }}
                     <table class="table">
                         <thead>
                             <tr>
-                                <th class="col-md-2">Excipients Name</th>
-                                <th class="col-md-2">Structure</th>
-                                <th class="col-md-2">Function</th>
-                                <th class="col-md-2">Status</th>
+                                <th class="col-md-2" scope="col">Excipients Name</th>
+                                <th class="col-md-2" scope="col">Structure</th>
+                                <th class="col-md-2" scope="col">Function</th>
+                                <th class="col-md-2" scope="col">Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -124,13 +124,12 @@ CERSI Excipients Browser - {{ substance.name | e }}
                                             {{ excipient.name | title}}
                                         </a>
                                     </td>
-                                    {% if excipient.smiles is not none %}
-
-                                     <td>
+                                    <td>
+                                        {% if excipient.smiles is not none %}
                                             <img src="{{ url_for('.draw', smiles=excipient.smiles, variant='small') }}"
                                                     alt="{{ excipient.name }}">
+                                        {% endif %}
                                     </td>
-                                    {% endif %}
                                     <td>
                                         {% set comma=joiner(" , ") %}
                                         {% for function in excipient.functions %}
@@ -165,10 +164,10 @@ CERSI Excipients Browser - {{ substance.name | e }}
                             <table class="table">
                                 <thead>
                                     <tr>
-                                        <th class="col-md-3">Product name</th>
-                                        <th class="col-md-3">Manufacturer</th>
-                                        <th class="col-md-1">Route</th>
-                                        <th class="col-md-1">Approved Date</th>
+                                        <th class="col-md-3" scope="col">Product name</th>
+                                        <th class="col-md-3" scope="col">Manufacturer</th>
+                                        <th class="col-md-1" scope="col">Route</th>
+                                        <th class="col-md-1" scope="col">Approved Date</th>
                                     </tr>
                                 </thead>
                                 <tbody>

@@ -116,9 +116,9 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                     <table class="table">
                         <thead>
                             <tr>
-                                <th class="col-md-1">Name</th>
-                                <th>Description</th>
-                                <th class="col-md-5">Classification</th>
+                                <th class="col-md-1" scope="col">Name</th>
+                                <th scope="col">Description</th>
+                                <th class="col-md-5" scope="col">Classification</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -159,11 +159,11 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th class="col-md-1">Code</th>
-                                    <th class="col-md-1">Date</th>
-                                    <th class="col-md-8">Title</th>
-                                    <th class="col-md-1">Phase</th>
-                                    <th class="col-md-1">Status</th>
+                                    <th class="col-md-1" scope="col">Code</th>
+                                    <th class="col-md-1" scope="col">Date</th>
+                                    <th class="col-md-8" scope="col">Title</th>
+                                    <th class="col-md-1" scope="col">Phase</th>
+                                    <th class="col-md-1" scope="col">Status</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -232,7 +232,11 @@ CERSI Excipients Browser - {{ excipient.name | e }}
 
 
                     <table class="table panel-data">
-
+                        <thead>
+                            <tr>
+                                <th class="col-md-6" scope="col">Function</th>
+                            </tr>
+                        </thead>
                         <tbody>
                              {% for function in excipient.functions %}
                                     <tr>
@@ -260,7 +264,11 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                         <h3 class="panel-title">Regulatory Status of {{ excipient.name | title }} </h3>
                     </div>
                     <table class="table panel-data">
-
+                        <thead>
+                            <tr>
+                                <th class="col-md-6" scope="col">Status</th>
+                            </tr>
+                        </thead>
                         <tbody>
                              {% for status in excipient.status %}
                                     <tr>
@@ -284,25 +292,19 @@ CERSI Excipients Browser - {{ excipient.name | e }}
 
                 <div class="panel panel-default panel-scrollable">
                     <div class="panel-heading">
-                        <table class="table-condensed">
-                            <tr>
-                                <td>
-                                    <h3 class="panel-title">Products Using {{ excipient.name | title }}</h3>
-                                </td>
-                                <td>
-                                    <a href="{{ url_for('.excipient_detail', token=excipient.token, download='tsv') }}" title="Download Substances">
-               		                    <i class="glyphicon glyphicon-download-alt"><span class="sr-only">Download</span></i>
-           		                    </a>
-                                </td>
-                            </tr>
-                        </table>
+                        <h3 class="panel-title clearfix">
+                            <a href="{{ url_for('.excipient_detail', token=excipient.token, download='tsv') }}" title="Download Substances" class="pull-right">
+                                <i class="glyphicon glyphicon-download-alt"><span class="sr-only">Download</span></i>
+                            </a>
+                            Products Using {{ excipient.name | title }}
+                        </h3>
                     </div>
                     <div class="substance-list">
                         <table class="table panel-data">
                             <thead>
                                 <tr>
-                                    <th class="col-md-6">APIs </th>
-                                    <th class="col-md-6">Products incorporating these APIs </th>
+                                    <th class="col-md-6" scope="col">APIs </th>
+                                    <th class="col-md-6" scope="col">Products incorporating these APIs </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -319,16 +321,16 @@ CERSI Excipients Browser - {{ excipient.name | e }}
 
                                                          {% endfor %}
                                             </td>
-                                            {% if brand_dict[key] %}
-                                                 <td title="Product">
+                                            <td title="Product">
+                                                {% if brand_dict[key] %}
                                                     {% set comma = joiner(" , ") %}
                                                     {% for brand in brand_dict[key]   %}
 {#                                                         {{ comma() }}<a href="{{ url_for('.brand_detail', token=brand.brand_token, id=brand.brand_id) }}">{{ brand.brand_name | title}}</a>#}
                                                          {{ comma() }}<a href="{{ url_for('.brand_detail', id=brand.brand_id) }}">{{ brand.brand_name | title}}({{ brand.brand_status }})</a>
 
                                                     {% endfor %}
-                                                </td>
-                                            {% endif %}
+                                                {% endif %}
+                                            </td>
                                         </tr>
                                  {% endfor %}
                             </tbody>
@@ -354,9 +356,9 @@ CERSI Excipients Browser - {{ excipient.name | e }}
                             <table class="table">
                                 <thead>
                                     <tr>
-                                        <th>Route</th>
-                                        <th>Formulation</th>
-                                        <th>Per Unit Dose</th>
+                                        <th scope="col">Route</th>
+                                        <th scope="col">Formulation</th>
+                                        <th scope="col">Per Unit Dose</th>
                                     </tr>
                                 </thead>
                                 <tbody>
