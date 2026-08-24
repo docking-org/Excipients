@@ -8,7 +8,10 @@ include_reason=False, include_name=True) -%}
       alt="{{ excipient.name }}"
     />
     {% else %}
-    <img src="{{ url_for('static', filename='blank.png') }}" alt="blank.png" />
+    <img
+      src="{{ url_for('static', filename='blank.png') }}"
+      alt="{{ excipient.name }}.png"
+    />
     {% endif %} {% endif %} {% if include_name %}
     <span class="caption name" title="{{ excipient.name }}">
       {{ caller and caller(excipient) or excipient.name }}
