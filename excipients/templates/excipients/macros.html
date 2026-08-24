@@ -176,7 +176,13 @@ excipients.per_page -%} {%- else -%} {%- set _number_start = 0 -%} {%- endif -%}
     </tr>
   </thead>
   <tbody>
-    {% for excipient in excipients.items %}
+    {% if not excipients.items %}
+    <tr>
+      <td>N/A</td>
+      <td>N/A</td>
+      <td>N/A</td>
+    </tr>
+    {% endif %} {% for excipient in excipients.items %}
     <tr>
       <td title="#">{{ _number_start + loop.index }}</td>
       <td title="Name">
