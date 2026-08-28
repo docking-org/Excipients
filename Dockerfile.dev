@@ -2,7 +2,7 @@
 FROM continuumio/anaconda3:latest
 
 RUN apt-get update && \
-    app-get install -y git gcc g++ && \
+    apt-get install -y git gcc g++ && \
     apt-get clean;
 
 
