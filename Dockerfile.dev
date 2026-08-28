@@ -2,24 +2,23 @@
 FROM continuumio/anaconda3:latest
 
 RUN apt-get update && \
+    app-get install -y git gcc g++ && \
     apt-get clean;
 
-RUN apt-get install git -y
-RUN apt-get install gcc g++ -y
 
 WORKDIR /home/excipients
-ADD run-dev.sh py3environment.yml ./
+COPY py3environment.yml ./
 
 RUN conda env create -f py3environment.yml 
 RUN echo "conda activate excipients-py3" > ~/.bashrc
 ENV PATH /opt/conda/envs/excipients-py3/bin:$PATH
 
-ARG GIT_TOKEN=$GIT_TOKEN
+COPY run-dev.sh ./
 
-ADD excipients excipients
+COPY excipients excipients
 
 RUN chmod +x run-dev.sh
 EXPOSE 8096
 
-ENTRYPOINT "./run-dev.sh"
+ENTRYPOINT ["./run-dev.sh"]
 
